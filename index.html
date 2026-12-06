@@ -1,0 +1,4412 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Treningowe: Plan FTP 225 W → 260 W + Trening Siłowy Ekspanderami Trex</title>
+  <!-- Biblioteka Three.js do anatomicznej wizualizacji 3D sylwetki, zaczepu i chwytów -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Familjen+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <meta name="theme-color" content="#efebe2" />
+  <style>
+    /* ==========================================================================
+       1. ZMIENNE PROJEKTOWE — język wizualny Studio/260 (papier, atrament, sygnał)
+       Stare nazwy zmiennych (--sky, --emerald, --amber…) zostają jako aliasy,
+       dzięki czemu cała logika JS renderująca widoki działa bez zmian.
+       ========================================================================== */
+    :root {
+      --paper: #efebe2;
+      --paper-deep: #e4dfd3;
+      --ink: #16171a;
+      --ink-soft: #55565c;
+      --line: #cfc9bb;
+      --signal: #ff5a1f;
+      --signal-deep: #d9430f;
+      --z1: #a9b0b8;
+      --z2: #6f9e8a;
+      --z3: #e0b44a;
+      --z4: #ef7d3a;
+      --z5: #d6402a;
+
+      --font-display: 'Big Shoulders Display', 'Impact', 'Arial Narrow', sans-serif;
+      --font-sans: 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+      /* aliasy używane przez istniejący JS i inline-style */
+      --bg-body: var(--paper);
+      --bg-surface: var(--paper-deep);
+      --bg-elevated: var(--paper);
+      --bg-sub: var(--paper);
+      --bg-hover: #d9d3c4;
+      --border: var(--line);
+      --border-strong: var(--ink);
+      --text-main: var(--ink);
+      --text-soft: var(--ink-soft);
+      --text-muted: #62636a;
+      --sky: var(--signal-deep);
+      --sky-dark: var(--signal);
+      --emerald: #3f7a63;
+      --emerald-dark: #2f6350;
+      --amber: #a8741a;
+      --amber-dark: #8a5a10;
+      --purple: #9a3412;
+      --rose: #c43a26;
+
+      --radius-lg: 0;
+      --radius-md: 0;
+      --radius-sm: 0;
+      --shadow-card: 6px 6px 0 var(--ink);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    html, body, button, input, select, textarea {
+      font-family: var(--font-sans);
+    }
+
+    svg text {
+      font-family: var(--font-sans);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* clip (a nie hidden) nie tworzy kontenera przewijania, więc sticky header działa */
+    body {
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4, p {
+      margin: 0;
+    }
+
+    ::selection {
+      background: var(--signal);
+      color: var(--paper);
+    }
+
+    /* Ziarno papieru — nieinteraktywna nakładka (bez blend-mode, żeby nie obciążać WebGL) */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--paper-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--ink); border: 2px solid var(--paper-deep); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--signal-deep); }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @media (min-width: 640px) {
+      .container { padding: 0 32px; }
+    }
+
+    .eyebrow, .kpi-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    /* ==========================================================================
+       2. NAGŁÓWEK STICKY (LOGO + KALKULATOR MOCY NA ŻYWO), HERO I TICKER
+       ========================================================================== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(239, 235, 226, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 10px 0;
+    }
+
+    .header-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: 1.7rem;
+      line-height: 1;
+      letter-spacing: 0.03em;
+    }
+
+    .brand-wordmark b {
+      color: var(--signal);
+      font-weight: 900;
+    }
+
+    .calc-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .calc-box {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 2px 2px 0;
+      border-bottom: 1.5px solid var(--ink);
+      transition: border-color 160ms ease;
+    }
+
+    .calc-box:focus-within {
+      border-bottom-color: var(--signal);
+    }
+
+    .calc-box label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .calc-box input {
+      width: 66px;
+      background: transparent;
+      border: none;
+      outline: none;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 4px 0;
+    }
+
+    .calc-box input.weight-inp {
+      color: var(--ink);
+    }
+
+    .wkg-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .wkg-summary span {
+      color: rgba(239, 235, 226, 0.6);
+    }
+
+    .wkg-summary strong {
+      color: var(--signal);
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    @media (max-width: 720px) {
+      .calc-panel {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .calc-box { justify-content: space-between; }
+      .wkg-summary, .btn-gitlab { grid-column: span 2; justify-content: center; }
+    }
+
+    /* Hero */
+    .hero {
+      padding-top: 44px;
+      padding-bottom: 36px;
+    }
+
+    .brand-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-bottom: 22px;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      background: transparent;
+    }
+
+    .tag-pill::before {
+      content: '●';
+      color: var(--signal);
+      font-size: 0.6rem;
+    }
+
+    .tag-pill.emerald {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .header-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .app-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 0.88;
+      letter-spacing: -0.01em;
+      font-size: clamp(2.5rem, 6.4vw, 5.8rem);
+      color: var(--ink);
+      word-wrap: break-word;
+    }
+
+    .app-title .l {
+      display: block;
+    }
+
+    .app-title .l-accent {
+      color: var(--signal);
+    }
+
+    .app-title .l-sub {
+      font-size: 0.42em;
+      line-height: 1;
+      margin-top: 0.3em;
+      color: var(--ink-soft);
+      letter-spacing: 0.01em;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(26px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .rise {
+      opacity: 0;
+      animation: rise 800ms cubic-bezier(0.2, 0.7, 0.1, 1) forwards;
+    }
+
+    /* Ticker */
+    .ticker {
+      background: var(--signal);
+      color: var(--ink);
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      overflow: hidden;
+      padding: 11px 0;
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      gap: 40px;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      animation: marquee 38s linear infinite;
+    }
+
+    .ticker-track span {
+      display: inline-flex;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .ticker-track i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--ink);
+      transform: rotate(45deg);
+    }
+
+    @keyframes marquee {
+      to { transform: translateX(-50%); }
+    }
+
+    /* ==========================================================================
+       3. SEKCJA GŁÓWNA, KARTY, STATYSTYKI KPI I ZAKŁADKI
+       ========================================================================== */
+    .main-content {
+      padding-top: 40px;
+      padding-bottom: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--paper-deep);
+      border: 1.5px solid var(--ink);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    /* KPI jako rząd statystyk pod linią — jak na landing page */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1.5px solid var(--ink);
+    }
+
+    .kpi-grid .card {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 22px 20px 22px 24px;
+      border-left: 1px solid var(--line);
+    }
+
+    .kpi-grid .card:first-child {
+      border-left: 0;
+      padding-left: 0;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid .card:nth-child(3) { border-left: 0; padding-left: 0; }
+      .kpi-grid .card:nth-child(n+3) { border-top: 1px solid var(--line); }
+    }
+
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpi-grid .card { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+      .kpi-grid .card:first-child { border-top: 0; }
+    }
+
+    .kpi-val {
+      font-family: var(--font-display);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: clamp(1.7rem, 2.6vw, 2.35rem);
+      line-height: 0.95;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+
+    .kpi-sub {
+      font-size: 0.95rem;
+      color: var(--ink-soft);
+      margin-top: 8px;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: rgba(22, 23, 26, 0.12);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--signal);
+      transition: width 0.5s ease;
+    }
+
+    .text-sky { color: var(--signal-deep) !important; }
+    .text-emerald { color: var(--emerald) !important; }
+    .text-amber { color: var(--amber) !important; }
+    .text-purple { color: var(--purple) !important; }
+    .text-rose { color: var(--rose) !important; }
+
+    /* Przyciski — wspólny język: mono, wersaliki, twarda ramka, przesunięty cień */
+    .tab-btn, .btn-session, .ctrl-btn, .btn-jump-viz, .btn-danger-outline, .btn-gitlab, .band-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: transparent;
+      border: 1.5px solid var(--ink);
+      border-radius: 0;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .tab-btn:hover, .btn-session:hover, .btn-gitlab:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .ctrl-btn:hover, .btn-jump-viz:hover, .btn-danger-outline:hover, .band-chip:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .tab-btn:active, .btn-session:active, .ctrl-btn:active, .btn-jump-viz:active,
+    .btn-danger-outline:active, .btn-gitlab:active, .band-chip:active {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .tab-btn:focus-visible, .btn-session:focus-visible, .ctrl-btn:focus-visible,
+    .btn-jump-viz:focus-visible, .btn-danger-outline:focus-visible, .btn-gitlab:focus-visible,
+    .band-chip:focus-visible, .week-pill:focus-visible, .ex-btn:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: 3px;
+    }
+
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 0.85rem 1.2rem;
+      font-size: 0.76rem;
+    }
+
+    .tab-btn.active {
+      background: var(--signal);
+      color: var(--ink);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 32px;
+      min-width: 0;
+    }
+
+    .tab-panel.active {
+      display: flex;
+      animation: rise 500ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
+    }
+
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: clamp(1.4rem, 2.3vw, 2rem);
+      line-height: 0.98;
+      letter-spacing: 0;
+      color: var(--ink);
+    }
+
+    .section-subtitle {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      margin-top: 8px;
+      max-width: 62ch;
+    }
+
+    /* ==========================================================================
+       4. ZAKŁADKA 1: HARMONOGRAM TYGODNI 9-16
+       ========================================================================== */
+    .btn-danger-outline {
+      padding: 0.55rem 0.9rem;
+      font-size: 0.7rem;
+      color: var(--z5);
+      border-color: var(--z5);
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--z5);
+      color: var(--paper);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .week-pills-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .week-pills-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .week-pills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .week-pill {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1.5px solid rgba(22, 23, 26, 0.4);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+      min-width: 0;
+    }
+
+    .week-pill:hover {
+      border-color: var(--ink);
+    }
+
+    .week-pill.selected {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+      transform: translateY(-3px);
+    }
+
+    .week-pill.selected .week-pill-head span:last-child {
+      color: var(--signal) !important;
+    }
+
+    .week-pill-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .week-pill-date {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-soft);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .week-pill.selected .week-pill-date {
+      color: rgba(239, 235, 226, 0.65);
+    }
+
+    #week-detail-banner {
+      background: var(--ink);
+      color: var(--paper);
+      box-shadow: 6px 6px 0 var(--signal);
+    }
+
+    #week-detail-banner p {
+      color: rgba(239, 235, 226, 0.82) !important;
+    }
+
+    #week-detail-banner span[style*="--text-muted"] {
+      color: rgba(239, 235, 226, 0.6) !important;
+    }
+
+    .schedule-days-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1060px) {
+      .schedule-days-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .schedule-days-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .day-card {
+      background: var(--paper-deep);
+      border: 1.5px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+      transition: box-shadow 200ms ease, background-color 200ms ease;
+    }
+
+    .day-card.done {
+      background: var(--paper);
+      box-shadow: 5px 5px 0 var(--emerald);
+    }
+
+    .day-card.done .day-title {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: var(--signal);
+    }
+
+    .day-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .day-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1.5px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    .badge-bike { background: var(--paper); color: var(--ink); }
+    .badge-trex { background: var(--z2); color: var(--ink); }
+    .badge-test { background: var(--signal); color: var(--ink); }
+    .badge-peak { background: var(--z5); color: var(--paper); }
+
+    .day-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 1.55rem;
+      line-height: 0.98;
+      color: var(--ink);
+      margin-top: 12px;
+      word-wrap: break-word;
+    }
+
+    .metrics-list {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.92rem;
+    }
+
+    .metric-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .metric-line span.k {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+    }
+
+    .metric-line span.v {
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .day-desc {
+      font-size: 0.97rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      margin-top: 12px;
+    }
+
+    details.protocol-details {
+      margin-top: 12px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+
+    details.protocol-details summary {
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    details.protocol-details summary:hover {
+      color: var(--signal-deep);
+    }
+
+    .protocol-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--ink-soft);
+    }
+
+    .day-actions {
+      border-top: 1.5px solid var(--ink);
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .done-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--ink-soft);
+    }
+
+    .done-checkbox input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--signal);
+      cursor: pointer;
+    }
+
+    .btn-jump-viz {
+      padding: 0.5rem 0.8rem;
+      font-size: 0.66rem;
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .btn-jump-viz:hover {
+      background: var(--signal);
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       5. ZAKŁADKA 2: WIZUALIZATOR SPLIT-VIEW (GIF + ANATOMIA 3D)
+       ========================================================================== */
+    .studio-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .session-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-session {
+      padding: 0.75rem 1rem;
+      font-size: 0.7rem;
+      background: var(--paper);
+    }
+
+    .btn-session.active {
+      background: var(--signal);
+    }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .studio-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    .ex-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .ex-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border: 1.5px solid rgba(22, 23, 26, 0.4);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+
+    .ex-btn:hover {
+      border-color: var(--ink);
+    }
+
+    .ex-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+      transform: translateX(4px);
+    }
+
+    .ex-btn.active .text-amber {
+      color: var(--z3) !important;
+    }
+
+    .ex-btn.active .ex-btn-meta {
+      color: rgba(239, 235, 226, 0.65);
+    }
+
+    .ex-btn-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .ex-btn-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      margin-top: 5px;
+    }
+
+    .band-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .band-chip {
+      padding: 6px 10px;
+      font-size: 0.66rem;
+      background: var(--paper);
+      border-color: rgba(22, 23, 26, 0.4);
+    }
+
+    .band-chip.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .dot-color {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 1.5px var(--ink);
+    }
+
+    .band-chip.active .dot-color {
+      box-shadow: 0 0 0 1.5px var(--paper);
+    }
+
+    .timer-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timer-readout {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 3.1rem;
+      line-height: 0.9;
+      color: var(--signal-deep);
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .viz-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      padding: 0.45rem 0.7rem;
+      font-size: 0.66rem;
+      background: var(--paper);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .ctrl-btn.play-on {
+      background: var(--signal);
+      color: var(--ink);
+    }
+
+    .ctrl-btn.paused {
+      background: var(--ink);
+      color: var(--signal);
+    }
+
+    .hud-telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .hud-cell {
+      padding: 10px 14px;
+      border-left: 1px solid var(--line);
+    }
+
+    .hud-cell:first-child {
+      border-left: 0;
+    }
+
+    @media (max-width: 720px) {
+      .hud-telemetry { grid-template-columns: minmax(0, 1fr); }
+      .hud-cell { border-left: 0; border-top: 1px solid var(--line); }
+      .hud-cell:first-child { border-top: 0; }
+    }
+
+    .hud-cell span.k {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 3px;
+    }
+
+    .split-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .split-stage.mode-gif-only { grid-template-columns: minmax(0, 1fr); }
+    .split-stage.mode-gif-only .stage-3d-pane { display: none; }
+    .split-stage.mode-3d-only { grid-template-columns: minmax(0, 1fr); }
+    .split-stage.mode-3d-only .stage-gif-pane { display: none; }
+
+    @media (max-width: 860px) {
+      .split-stage { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .stage-gif-pane, .stage-3d-pane {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .pane-top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pane-top-strip strong {
+      font-weight: 600;
+      color: var(--paper);
+    }
+
+    .pane-top-strip .strip-link {
+      color: var(--signal);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .pane-top-strip .strip-link:hover {
+      text-decoration: underline;
+    }
+
+    .pane-top-strip .strip-note {
+      color: var(--signal);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .gif-display-box {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: #fbfaf6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .gif-display-box.fallback-dark {
+      background-color: var(--paper-deep);
+      background-image: repeating-linear-gradient(45deg, rgba(22, 23, 26, 0.07) 0 2px, transparent 2px 9px);
+    }
+
+    .gif-display-box img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .gif-caption-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(22, 23, 26, 0.9);
+      color: var(--paper);
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gif-caption-overlay span:last-child {
+      color: var(--z3) !important;
+    }
+
+    .gif-browser-bar {
+      padding: 12px;
+      background: var(--paper-deep);
+      border-top: 1.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gif-search-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .gif-search-row { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .gif-input, .gif-select, .gl-input {
+      width: 100%;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: 0;
+      color: var(--ink);
+      padding: 7px 10px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .gif-input:focus, .gif-select:focus, .gl-input:focus {
+      border-color: var(--signal);
+      box-shadow: 3px 3px 0 var(--signal);
+    }
+
+    #three-canvas-container {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: radial-gradient(circle at 50% 30%, #2c2d32 0%, #16171a 70%);
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #three-canvas-container:active { cursor: grabbing; }
+
+    #three-canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .phase-badge-3d {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--signal);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .orbit-hint-3d {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(22, 23, 26, 0.8);
+      border: 1px solid rgba(239, 235, 226, 0.3);
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(239, 235, 226, 0.75);
+      pointer-events: none;
+    }
+
+    .stage-3d-controls {
+      padding: 12px;
+      background: var(--paper-deep);
+      border-top: 1.5px solid var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--signal);
+      cursor: pointer;
+    }
+
+    .detail-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .detail-split { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .mount-svg-card {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .steps-ol {
+      margin: 8px 0 0 0;
+      padding-left: 22px;
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .steps-ol li::marker {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--signal-deep);
+    }
+
+    #exercise-detail-card h3 {
+      font-family: var(--font-display);
+      text-transform: uppercase;
+      font-weight: 800 !important;
+      font-size: 2rem !important;
+      line-height: 0.95;
+      color: var(--ink) !important;
+    }
+
+    #exercise-detail-card h4 {
+      font-family: var(--font-mono);
+      font-size: 0.72rem !important;
+      letter-spacing: 0.1em;
+    }
+
+    /* ==========================================================================
+       6. ZAKŁADKI 3 i 4: PRZEWODNIK PO GUMACH I STREFY MOCY
+       ========================================================================== */
+    .bands-5-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 1040px) {
+      .bands-5-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .bands-5-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .band-info-card {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 14px;
+    }
+
+    .band-info-card > div:first-child {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .two-col-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col-asymmetric { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.zones-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    table.zones-table th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1.5px solid var(--ink);
+      font-family: var(--font-mono);
+      font-weight: 400;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    table.zones-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-soft);
+    }
+
+    table.zones-table td:first-child strong {
+      font-family: var(--font-mono);
+    }
+
+    table.zones-table tr:hover td {
+      background: rgba(22, 23, 26, 0.05);
+    }
+
+    /* ==========================================================================
+       7. MODUŁ WYSYŁKI DO GITLABA (MODAL + PRZYCISK W NAGŁÓWKU)
+       ========================================================================== */
+    .btn-gitlab {
+      padding: 0.6rem 0.95rem;
+      font-size: 0.68rem;
+      background: var(--signal);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .gitlab-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(22, 23, 26, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .gitlab-modal-backdrop.open {
+      display: flex;
+    }
+
+    .gitlab-modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 22px;
+      box-shadow: 8px 8px 0 var(--signal);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .gitlab-modal-card code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: var(--paper-deep);
+      padding: 1px 5px;
+    }
+
+    .gl-field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 540px) {
+      .gl-field-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .gl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .gl-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .gl-field label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .gl-field label code {
+      text-transform: none;
+    }
+
+    .gl-status-box {
+      display: none;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      border: 1.5px solid var(--ink);
+      background: var(--paper-deep);
+      word-break: break-word;
+    }
+
+    .gl-status-box.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       8. STOPKA I RUCH
+       ========================================================================== */
+    .site-footer {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 36px 0 40px;
+    }
+
+    .site-footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px 32px;
+    }
+
+    .site-footer .brand-logo {
+      color: var(--paper);
+    }
+
+    .site-footer p {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: rgba(239, 235, 226, 0.45);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rise, .tab-panel.active { opacity: 1; animation: none; }
+      .ticker-track { animation: none; }
+      html { scroll-behavior: auto; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GÓRNY PASEK: LOGO + KALKULATOR FTP I WAGI NA ŻYWO -->
+  <header class="top-header">
+    <div class="container header-grid">
+      <a class="brand-logo" href="#top" aria-label="Studio/260 — początek strony">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#16171a"/><path d="M10 46 L24 38 L32 42 L44 24 L54 16" fill="none" stroke="#ff5a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="brand-wordmark">Studio<b>/</b>260</span>
+      </a>
+
+      <div class="calc-panel">
+        <div class="calc-box">
+          <label for="ftp-input">Aktualne FTP (W):</label>
+          <input id="ftp-input" type="number" value="225" min="100" max="500" />
+        </div>
+        <div class="calc-box">
+          <label for="weight-input">Waga (kg):</label>
+          <input id="weight-input" type="number" value="84" min="40" max="160" step="0.5" class="weight-inp" />
+        </div>
+        <div class="wkg-summary">
+          <span>Teraz &rarr; Cel (260 W):</span>
+          <strong id="wkg-badge">2,68 &rarr; 3,10 W/kg</strong>
+        </div>
+        <button type="button" id="open-gitlab-modal-btn" class="btn-gitlab" title="Wyślij ten plik bezpośrednio do repozytorium GitLab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M22.65 14.39L12 22.13 1.35 14.39a.84.84 0 0 1-.3-.94l1.22-3.78 2.44-7.51A.42.42 0 0 1 4.82 2a.43.43 0 0 1 .58 0 .42.42 0 0 1 .11.18l2.44 7.49h8.1l2.44-7.51A.42.42 0 0 1 18.6 2a.43.43 0 0 1 .58 0 .42.42 0 0 1 .11.18l2.44 7.51L23 13.45a.84.84 0 0 1-.35.94z"/>
+          </svg>
+          <span>Wyślij do GitLab</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section id="top" class="container hero">
+    <div class="brand-badges rise">
+      <span class="tag-pill">MyWhoosh + Ekspandery Trex</span>
+      <span class="tag-pill emerald">GitHub: ExerciseGymGifsDB + Anatomia 3D</span>
+      <span class="header-meta">Start Bloku 3: Wtorek 08.12.2026 &bull; Odbiór Trex: 10.12.2026</span>
+    </div>
+    <h1 class="app-title rise" style="animation-delay:80ms;" aria-label="Studio Treningowe: Plan FTP 225 W do 260 W + Trening Siłowy Ekspanderami Trex">
+      <span class="l">Studio Treningowe:</span>
+      <span class="l l-accent">Plan FTP 225 W &rarr; 260 W</span>
+      <span class="l l-sub">+ Trening Siłowy Ekspanderami Trex</span>
+    </h1>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track"><span>Z2 · 140 min baza tlenowa<i></i></span><span>Z5 · 5 × 4 min VO2max<i></i></span><span>Sesja A · nogi, dwugłowe, core<i></i></span><span>Z3 · sweet spot 2 × 20 min<i></i></span><span>Sesja B · pośladki, plecy, góra<i></i></span><span>Z4 · próg mleczanowy<i></i></span><span>Odbiór gum Trex · 10.12<i></i></span><span>Z2 · 140 min baza tlenowa<i></i></span><span>Z5 · 5 × 4 min VO2max<i></i></span><span>Sesja A · nogi, dwugłowe, core<i></i></span><span>Z3 · sweet spot 2 × 20 min<i></i></span><span>Sesja B · pośladki, plecy, góra<i></i></span><span>Z4 · próg mleczanowy<i></i></span><span>Odbiór gum Trex · 10.12<i></i></span></div>
+  </div>
+
+  <main class="container main-content">
+
+    <!-- KARTY PODSUMOWANIA KPI -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-title">Aktualny Etap Cyklu</div>
+        <div class="kpi-val">Blok 3 &bull; Tydzień 9</div>
+        <div class="kpi-sub text-sky">Start VO2max: Wtorek 08.12.2026</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Wdrożenie Zestawu Trex</div>
+        <div class="kpi-val text-emerald">Odbiór: 10.12 (Czwartek)</div>
+        <div class="kpi-sub">Pierwsza Sesja B: Piątek 11.12.2026</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Kamienie Milowe FTP</div>
+        <div class="kpi-val text-amber">Test #3: 03.01.2027</div>
+        <div class="kpi-sub">Finałowy Test 260 W: 31.01.2027</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Postęp Sesji (Tyg. 9–16)</div>
+        <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+          <div id="progress-text" class="kpi-val">0 / 37 sesji</div>
+          <div id="progress-pct" class="eyebrow" style="color:var(--signal-deep); font-weight:600; font-size:0.9rem;">0%</div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div id="progress-bar" class="progress-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GŁÓWNE ZAKŁADKI -->
+    <nav class="tabs-nav" role="tablist">
+      <button type="button" data-tab="schedule" class="tab-btn active">1. Harmonogram Tygodni 9–16</button>
+      <button type="button" data-tab="studio3d" class="tab-btn">2. Wizualizator Ćwiczeń (GIF + Model 3D)</button>
+      <button type="button" data-tab="bands" class="tab-btn">3. Przewodnik po Gumach i Zaczepie</button>
+      <button type="button" data-tab="zones" class="tab-btn">4. Strefy Mocy Z1–Z5 i Progresja FTP</button>
+    </nav>
+
+    <!-- ========================================================================
+         ZAKŁADKA 1: HARMONOGRAM TYGODNI 9-16
+         ======================================================================== -->
+    <section id="tab-schedule" class="tab-panel active">
+      <div class="card">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title">Harmonogram Treningowy: Tygodnie 9–16 (07.12.2026 &ndash; 31.01.2027)</h2>
+            <p class="section-subtitle">3 jednostki kolarskie MyWhoosh (Wtorek, Czwartek, Weekend) + 2 sesje siłowe ekspanderami Trex (Poniedziałek Sesja A, Piątek Sesja B).</p>
+          </div>
+          <button type="button" id="reset-progress-btn" class="btn-danger-outline">Resetuj odhaczone sesje</button>
+        </div>
+        <div id="week-selector" class="week-pills-grid"></div>
+      </div>
+
+      <div id="week-detail-banner" class="card"></div>
+      <div id="schedule-grid" class="schedule-days-grid"></div>
+    </section>
+
+    <!-- ========================================================================
+         ZAKŁADKA 2: WIZUALIZATOR ĆWICZEŃ (ExerciseGymGifsDB + ANATOMIA 3D + SVG)
+         ======================================================================== -->
+    <section id="tab-studio3d" class="tab-panel">
+      <div class="card studio-header-bar">
+        <div>
+          <h2 class="section-title">Realistyczny Wizualizator Ćwiczeń: Baza ExerciseGymGifsDB + Symulator Montażu Taśm 3D</h2>
+          <p class="section-subtitle">Po lewej realna sylwetka człowieka w ruchu z biblioteki GitHub <strong>JahelCuadrado/ExerciseGymGifsDB</strong>, po prawej dokładny montaż zaczepu drzwiowego, ułożenie gum Trex i chwytów w 3D.</p>
+        </div>
+        <div class="session-buttons">
+          <button type="button" data-session="A" class="btn-session active">Sesja A (Poniedziałek &bull; Nogi, Dwugłowe i Core)</button>
+          <button type="button" data-session="B" class="btn-session">Sesja B (Piątek &bull; Pośladki, Plecy i Góra)</button>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- LEWY PANEL BOCZNY: LISTA ĆWICZEŃ, WYBÓR GUMY, STOPER -->
+        <div class="sidebar-stack">
+          <div class="card">
+            <div class="kpi-title">Ćwiczenia w wybranej sesji (3 obwody)</div>
+            <div id="exercise-list" class="ex-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-title">Wybierz gumę z zestawu 5 oporów Trex</div>
+            <div id="band-selector" class="band-chips-wrap"></div>
+            <p style="font-size:12.5px; color:var(--text-muted); margin-top:8px;">Zmiana gumy aktualizuje kolor i grubość pasm oporowych na modelu 3D oraz na schemacie technicznym montażu.</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <span class="kpi-title">Stoper Przerw z Sygnałem</span>
+              <span style="font-size:12px; color:var(--text-muted);">30s ćw. / 90s obwód</span>
+            </div>
+            <div class="timer-flex">
+              <div id="timer-display" class="timer-readout">00:30</div>
+              <div class="btn-group">
+                <button type="button" data-timer="30" class="ctrl-btn timer-preset">30s</button>
+                <button type="button" data-timer="60" class="ctrl-btn timer-preset">60s</button>
+                <button type="button" data-timer="90" class="ctrl-btn timer-preset">90s</button>
+                <button type="button" id="timer-toggle" class="ctrl-btn play-on">Start</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRAWY PANEL GŁÓWNY: SPLIT-VIEW (GIF + 3D) ORAZ INSTRUKCJA MONTAŻU -->
+        <div style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+          <div class="card">
+            <!-- Przełącznik trybu widoku -->
+            <div class="viz-mode-bar">
+              <div class="btn-group">
+                <span style="font-size:13px; color:var(--text-muted); font-weight:700;">Tryb widoku:</span>
+                <button type="button" data-vizmode="split" class="ctrl-btn vizmode-btn active">Split: GIF + Anatomia 3D</button>
+                <button type="button" data-vizmode="gif" class="ctrl-btn vizmode-btn">Tylko GIF ExerciseGymGifsDB</button>
+                <button type="button" data-vizmode="3d" class="ctrl-btn vizmode-btn">Tylko Anatomia 3D</button>
+              </div>
+              <div id="github-db-status" style="font-size:12.5px; font-weight:700; color:var(--sky);">
+                Łączenie z GitHub ExerciseGymGifsDB...
+              </div>
+            </div>
+
+            <!-- Pasek telemetrii montażu i chwytu -->
+            <div class="hud-telemetry">
+              <div class="hud-cell"><span class="k">Punkt kotwiczenia:</span><strong id="hud-anchor" class="text-amber">Pod śródstopiem przedniej stopy</strong></div>
+              <div class="hud-cell"><span class="k">Akcesorium i chwyt:</span><strong id="hud-attachment" class="text-sky">2× Rączki piankowe (młotkowo)</strong></div>
+              <div class="hud-cell"><span class="k">Aktywna guma i napięcie:</span><strong id="hud-tension" class="text-emerald">Czerwona 7 kg (40%)</strong></div>
+            </div>
+
+            <!-- SCENA PODWÓJNA: GIF ExerciseGymGifsDB + SYMULATOR 3D TAŚMY TREX -->
+            <div id="split-stage-container" class="split-stage">
+              <!-- OKNO 1: REALNY GIF Z REPOZYTORIUM GITHUB JahelCuadrado/ExerciseGymGifsDB -->
+              <div class="stage-gif-pane">
+                <div class="pane-top-strip">
+                  <strong>Wzorzec biomechaniki człowieka (ExerciseGymGifsDB)</strong>
+                  <a id="gif-raw-link" class="strip-link" href="https://github.com/JahelCuadrado/ExerciseGymGifsDB" target="_blank" rel="noopener noreferrer">Repozytorium &nearr;</a>
+                </div>
+
+                <div id="gif-box" class="gif-display-box">
+                  <img id="exercise-gif-img" alt="Animacja ćwiczenia z ExerciseGymGifsDB" style="display:none;" />
+                  <div id="gif-fallback-container" style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:12px;"></div>
+                  <div class="gif-caption-overlay">
+                    <span id="gif-current-name" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Wczytywanie wzorca ruchu...</span>
+                    <span style="flex-shrink:0;">Ruch docelowy</span>
+                  </div>
+                </div>
+
+                <div class="gif-browser-bar">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; color:var(--text-soft);">
+                    <span style="font-weight:700;">Zmień / przeglądaj GIF z bazy ExerciseGymGifsDB:</span>
+                    <button type="button" id="gif-auto-match-btn" style="background:transparent; border:none; color:var(--signal-deep); font-family:var(--font-mono); font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase; font-weight:600; cursor:pointer; padding:0; text-decoration:underline;">Przywróć domyślny</button>
+                  </div>
+                  <div class="gif-search-row">
+                    <input id="gif-search-input" type="text" class="gif-input" placeholder="Szukaj po ang. (np. squat, row, curl, press)..." />
+                    <select id="gif-select-dropdown" class="gif-select">
+                      <option value="">Ładowanie listy plików .gif z GitHuba...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- OKNO 2: INTERAKTYWNY MODEL ANATOMICZNY 3D MONTAŻU TAŚM TREX -->
+              <div class="stage-3d-pane">
+                <div class="pane-top-strip">
+                  <strong>Montaż zaczepu Trex, przebieg gumy i chwyty (3D)</strong>
+                  <span class="strip-note">18 stawów + fizyka taśmy</span>
+                </div>
+
+                <div id="three-canvas-container">
+                  <div id="phase-badge-3d" class="phase-badge-3d">Faza: Pozycja wyjściowa</div>
+                  <div class="orbit-hint-3d">Obracaj 360&deg; myszką / palcem &bull; Kółko przybliża</div>
+                </div>
+
+                <div class="stage-3d-controls">
+                  <div class="btn-group">
+                    <button type="button" data-cam="iso" class="ctrl-btn cam-btn active">3D</button>
+                    <button type="button" data-cam="side" class="ctrl-btn cam-btn">Profil Boczny</button>
+                    <button type="button" data-cam="front" class="ctrl-btn cam-btn">Przód</button>
+                    <button type="button" data-cam="anchor" class="ctrl-btn cam-btn">Zbliżenie na Zaczep/Chwyt</button>
+                  </div>
+                  <div class="btn-group">
+                    <button type="button" id="play-pause-btn" class="ctrl-btn play-on">Pauza</button>
+                    <button type="button" id="slowmo-btn" class="ctrl-btn">Tempo 0.4x</button>
+                    <input id="phase-slider" type="range" min="0" max="100" value="0" style="width:92px;" title="Ręczny suwak fazy ruchu 0-100%" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SZCZEGÓŁOWA INSTRUKCJA MONTAŻU + SCHEMAT ZBLIŻENIOWY SVG -->
+          <div id="exercise-detail-card" class="card"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         ZAKŁADKA 3: PRZEWODNIK PO 5 GUMACH TREX I KOTWICZENIU DRZWIOWYM
+         ======================================================================== -->
+    <section id="tab-bands" class="tab-panel">
+      <div id="band-guide-content" style="display:flex; flex-direction:column; gap:18px;"></div>
+    </section>
+
+    <!-- ========================================================================
+         ZAKŁADKA 4: STREFY MOCY Z1-Z5 I ŚCIEŻKA PROGRESJI FTP
+         ======================================================================== -->
+    <section id="tab-zones" class="tab-panel">
+      <div id="zones-content" style="display:flex; flex-direction:column; gap:18px;"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-grid">
+      <span class="brand-logo">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#efebe2"/><path d="M10 46 L24 38 L32 42 L44 24 L54 16" fill="none" stroke="#ff5a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="brand-wordmark">Studio<b>/</b>260</span>
+      </span>
+      <p>© 2026 Studio 260 · Trenuj mądrze, regeneruj się dłużej.</p>
+    </div>
+  </footer>
+
+  <!-- MODAL BEZPOŚREDNIEJ WYSYŁKI DO GITLABA (REST API v4) -->
+  <div id="gitlab-modal" class="gitlab-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gl-modal-title">
+    <div class="gitlab-modal-card">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1.5px solid var(--ink); padding-bottom:12px;">
+        <div>
+          <h2 id="gl-modal-title" class="section-title">Wyślij Dashboard bezpośrednio do GitLaba</h2>
+          <p class="section-subtitle">Commituje aktualną wersję <code>index.html</code> prosto z przeglądarki na Twoje konto GitLab (bez zewnętrznych serwerów pośredniczących).</p>
+        </div>
+        <button type="button" id="close-gitlab-modal-btn" class="ctrl-btn" aria-label="Zamknij okno">&times; Zamknij</button>
+      </div>
+
+      <div class="gl-field-grid">
+        <div class="gl-field">
+          <label for="gl-host-input">Adres GitLab:</label>
+          <input id="gl-host-input" type="url" class="gl-input" value="https://gitlab.com" placeholder="https://gitlab.com" />
+        </div>
+        <div class="gl-field">
+          <label for="gl-project-input">Projekt (login/repo lub ID):</label>
+          <input id="gl-project-input" type="text" class="gl-input" placeholder="np. jan-kowalski/plan-ftp" />
+        </div>
+        <div class="gl-field">
+          <label for="gl-branch-input">Gałąź (Branch):</label>
+          <input id="gl-branch-input" type="text" class="gl-input" value="main" placeholder="main" />
+        </div>
+        <div class="gl-field">
+          <label for="gl-filepath-input">Ścieżka pliku w repo:</label>
+          <input id="gl-filepath-input" type="text" class="gl-input" value="index.html" placeholder="index.html" />
+        </div>
+        <div class="gl-field full">
+          <label for="gl-token-input">Personal Access Token (z uprawnieniem <code>api</code> lub <code>write_repository</code>):</label>
+          <input id="gl-token-input" type="password" class="gl-input" placeholder="glpat-xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+          <span style="font-size:12px; color:var(--text-muted);">Token wygenerujesz w GitLabie: <strong>User Settings &rarr; Access Tokens &rarr; Add new token</strong> (zaznacz <code>write_repository</code> lub <code>api</code>).</span>
+        </div>
+        <div class="gl-field full">
+          <label for="gl-commit-msg"> opis commita:</label>
+          <input id="gl-commit-msg" type="text" class="gl-input" value="Aktualizacja Studio Treningowego FTP 225W->260W + Trex (styl Studio/260 + 3D + ExerciseGymGifsDB)" />
+        </div>
+      </div>
+
+      <label class="done-checkbox" style="font-size:13.5px;">
+        <input type="checkbox" id="gl-pages-ci-checkbox" checked />
+        <span>Dodaj także plik <code>.gitlab-ci.yml</code> (automatycznie opublikuje stronę na <strong>GitLab Pages</strong>)</span>
+      </label>
+
+      <div id="gl-status-box" class="gl-status-box"></div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; border-top:1.5px solid var(--ink); padding-top:14px;">
+        <button type="button" id="download-local-html-btn" class="ctrl-btn">Pobierz plik index.html na dysk</button>
+        <button type="button" id="push-gitlab-submit-btn" class="btn-gitlab">Wyślij Commit do GitLaba &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================================================
+    // 1. BEZPIECZNA PAMIĘĆ PRZEGLĄDARKI (LOCALSTORAGE / SESSIONSTORAGE)
+    // ==========================================================================
+    function safeStorageGet(storage, key, fallback) {
+      try {
+        const v = storage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function safeStorageSet(storage, key, val) {
+      try {
+        storage.setItem(key, val);
+      } catch (e) {}
+    }
+    function safeStorageRemove(storage, key) {
+      try {
+        storage.removeItem(key);
+      } catch (e) {}
+    }
+
+    // ==========================================================================
+    // 2. KATALOG 5 GUM TREX ORAZ HARMONOGRAM TYGODNI 9-16
+    // ==========================================================================
+    const TREX_BANDS = [
+      { key: "yellow", name: "Żółta (4,5 kg)", hex: 0xe8c443, css: "#e3bf3f" },
+      { key: "red",    name: "Czerwona (7 kg)", hex: 0xe0503a, css: "#c8402f" },
+      { key: "blue",   name: "Niebieska (9 kg)", hex: 0x4f86c6, css: "#3a6aa3" },
+      { key: "green",  name: "Zielona (11 kg)", hex: 0x5aa06a, css: "#4c8758" },
+      { key: "black",  name: "Czarna (22,5 kg)", hex: 0x77787e, css: "#25262a" }
+    ];
+
+    const weeksData = [
+      {
+        week: 9,
+        dates: "07.12 – 13.12.2026",
+        block: "Blok 3 • Start VO2max + Odbiór Zestawu Trex",
+        badgeClass: "badge-bike",
+        note: "We wtorek (08.12) otwierasz Blok 3 interwałami VO2max 5×4 min. W czwartek (10.12) jedziesz Sweet Spot 2×20 min i odbierasz ekspandery Trex, a w piątek (11.12) wykonujesz pierwszą Sesję B.",
+        days: [
+          {
+            id: "w9-tue", day: "Wtorek • 08.12", type: "bike",
+            title: "VO2max 5×4 min (Start Bloku 3)", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.09)}–${Math.round(ftp * 1.11)} W (110% FTP)`,
+            summary: "5 powtórzeń po 4 minuty na wysokiej kadencji z przerwą 4 min w Z1 (ok. 110 W).",
+            warmup: "12 min: 5 min narastająco 110–135 W + 3 min @ 78% FTP + 2×30s @ 109% FTP (>100 RPM) + 2 min luźno.",
+            cooldown: "5 min swobodnego kręcenia poniżej 110 W."
+          },
+          {
+            id: "w9-thu", day: "Czwartek • 10.12", type: "bike",
+            title: "Sweet Spot 2×20 min + Odbiór Trex", duration: "70 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.89)}–${Math.round(ftp * 0.91)} W (90% FTP)`,
+            summary: "2 długie powtórzenia po 20 minut w strefie Sweet Spot z przerwą 5 min @ 110 W. Odbiór ekspanderów Trex.",
+            warmup: "10 min: 5 min @ 110–135 W + 3 min @ 73% FTP + 3×15s @ 95% FTP.",
+            cooldown: "5 min poniżej 110 W."
+          },
+          {
+            id: "w9-fri", day: "Piątek • 11.12", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Pierwszy trening z gumami)", duration: "35 min", cadence: "Faza powrotu 3s",
+            powerFormula: () => "Gumy: Żółta (4,5 kg) / Czerwona (7 kg)",
+            summary: "Wprowadzająca Sesja B: Kickback na pośladek, Wiosłowanie oburącz, Wyciskanie sprzed klatki i Narciarz z góry drzwi. 3 obwody z zapasem 3 powtórzeń.",
+            warmup: "5 min krążeń ramion, ściągania łopatek i otwierania bioder bez obciążenia.",
+            cooldown: "3 min spokojnego rozciągania klatki piersiowej i pośladków."
+          },
+          {
+            id: "w9-sat", day: "Weekend • 12–13.12", type: "bike",
+            title: "Baza Tlenowa Z2 (110 min)", duration: "125 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "110 minut równej pracy w Z2 budującej kapilaryzację mięśni i gęstość mitochondriów.",
+            warmup: "10 min płynnego narastania mocy od 110 W do dolnego Z2.",
+            cooldown: "5 min poniżej 110 W."
+          }
+        ]
+      },
+      {
+        week: 10,
+        dates: "14.12 – 20.12.2026",
+        block: "Blok 3 • Pełny Rytm (3× Rower + 2× Trex)",
+        badgeClass: "badge-bike",
+        note: "Pełny mikrocykl: Poniedziałek (Trex Sesja A), Wtorek (VO2max), Środa (Wolne), Czwartek (Sweet Spot), Piątek (Trex Sesja B), Weekend (Baza Z2).",
+        days: [
+          {
+            id: "w10-mon", day: "Poniedziałek • 14.12", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Nogi, Dwugłowe i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
+            powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
+            summary: "Przysiad bułgarski z gumą pod stopą, uginanie podudzi z opaskami na kostkach, wyciskanie Pallofa i przyciąganie kolana leżąc.",
+            warmup: "5 min przysiadów własną masą ciała, wykroków i aktywacji brzucha.",
+            cooldown: "3 min rozciągania czworogłowych i dwugłowych uda."
+          },
+          {
+            id: "w10-tue", day: "Wtorek • 15.12", type: "bike",
+            title: "VO2max 5×4 min", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.09)}–${Math.round(ftp * 1.11)} W (110% FTP)`,
+            summary: "5 × 4 min na wysokiej kadencji 100 RPM z przerwą 4 min @ 110 W.",
+            warmup: "12 min narastająco + 2×30s @ 109% FTP.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w10-thu", day: "Czwartek • 17.12", type: "bike",
+            title: "Sweet Spot 2×20 min", duration: "70 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.89)}–${Math.round(ftp * 0.91)} W (90% FTP)`,
+            summary: "2 × 20 min pracy podprogowej z przerwą 5 min @ 110 W.",
+            warmup: "10 min + 3×15s @ 95% FTP.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w10-fri", day: "Piątek • 18.12", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
+            powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
+            summary: "3 obwody wzmacniające pośladki, grzbiet i stabilizację obręczy barkowej.",
+            warmup: "5 min mobilizacji barków i bioder.",
+            cooldown: "3 min rozluźnienia pleców."
+          },
+          {
+            id: "w10-sat", day: "Weekend • 19–20.12", type: "bike",
+            title: "Długa Baza Tlenowa Z2", duration: "125 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "110 minut stabilnej jazdy tlenowej w strefie Z2.",
+            warmup: "10 min płynnego narastania.",
+            cooldown: "5 min @ 110 W."
+          }
+        ]
+      },
+      {
+        week: 11,
+        dates: "21.12 – 27.12.2026",
+        block: "Blok 3 • Szczyt Obciążenia Bloku",
+        badgeClass: "badge-bike",
+        note: "Ostatni tydzień akumulacji w Bloku 3 przed tygodniem regeneracyjnym i testem kontrolnym FTP.",
+        days: [
+          {
+            id: "w11-mon", day: "Poniedziałek • 21.12", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Nogi i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
+            powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
+            summary: "3 obwody Sesji A – zwiększ napięcie wstępne odsuwając się o 25–30 cm od drzwi.",
+            warmup: "5 min dynamicznej rozgrzewki bioder i kolan.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w11-tue", day: "Wtorek • 22.12", type: "bike",
+            title: "VO2max 5×4 min", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.10)}–${Math.round(ftp * 1.12)} W (111% FTP)`,
+            summary: "5 × 4 min VO2max – utrzymaj równą moc i wysoką kadencję do ostatniej minuty.",
+            warmup: "12 min z dwoma 30-sekundowymi pobudzeniami.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w11-thu", day: "Czwartek • 24.12", type: "bike",
+            title: "Sweet Spot 2×20 min", duration: "70 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.90)}–${Math.round(ftp * 0.92)} W (91% FTP)`,
+            summary: "2 × 20 min mocnego Sweet Spotu z przerwą 5 min.",
+            warmup: "10 min + 3×15s pobudzenia.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w11-fri", day: "Piątek • 25.12", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
+            powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
+            summary: "3 obwody Sesji B wzmacniające tylną taśmę mięśniową.",
+            warmup: "5 min mobilizacji.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w11-sat", day: "Weekend • 26–27.12", type: "bike",
+            title: "Długa Baza Tlenowa Z2", duration: "125 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "110 minut spokojnej bazy tlenowej Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min @ 110 W."
+          }
+        ]
+      },
+      {
+        week: 12,
+        dates: "28.12 – 03.01.2027",
+        block: "Regeneracja + RAMP TEST FTP",
+        badgeClass: "badge-test",
+        note: "Tydzień regeneracyjny! W poniedziałek tylko 2 lekkie obwody Trex, piątek całkowicie wolny, a w weekend Ramp Test FTP aktualizujący strefy na Blok 4.",
+        days: [
+          {
+            id: "w12-mon", day: "Poniedziałek • 28.12", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Lekka – tylko 2 obwody)", duration: "25 min", cadence: "Płynnie z zapasem",
+            powerFormula: () => "Gumy: Żółta (4,5 kg) / Czerwona (7 kg)",
+            summary: "Zredukowana objętość: 2 lekkie obwody pobudzające bez wywoływania mikrouszkodzeń.",
+            warmup: "5 min rozruchu.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w12-tue", day: "Wtorek • 29.12", type: "bike",
+            title: "Regeneracja Aktywna Z1", duration: "50 min", cadence: "90–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.50)}–${Math.round(ftp * 0.55)} W (53% FTP)`,
+            summary: "40 min bardzo lekkiego kręcenia dla wypłukania metabolitów (piątek przed testem 100% wolny!).",
+            warmup: "5 min @ 110 W.",
+            cooldown: "5 min @ 100 W."
+          },
+          {
+            id: "w12-thu", day: "Czwartek • 31.12", type: "bike",
+            title: "Rozruch Przed Testem", duration: "35 min", cadence: "90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.55)}–${Math.round(ftp * 0.60)} W + 2×30s @ 100%`,
+            summary: "25 min luźnej jazdy z dwoma 30-sekundowymi pobudzeniami na otwarcie nóg.",
+            warmup: "5 min @ 110 W.",
+            cooldown: "5 min @ 100 W."
+          },
+          {
+            id: "w12-sat", day: "Weekend • 02–03.01", type: "test",
+            title: "RAMP TEST FTP w MyWhoosh", duration: "45 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `Cel pośredni: ~${Math.round(ftp * 1.08)}–${Math.round(ftp * 1.10)} W`,
+            summary: "Wykonaj Ramp Test. Wpisz uzyskany wynik FTP w kalkulatorze u góry strony, aby zaktualizować waty na Blok 4!",
+            warmup: "Wbudowana procedura rozgrzewkowa Ramp Testu w aplikacji MyWhoosh.",
+            cooldown: "10 min bardzo spokojnego kręcenia."
+          }
+        ]
+      },
+      {
+        week: 13,
+        dates: "04.01 – 10.01.2027",
+        block: "Blok 4 Peak • VO2max Peak + Próg 3×13 min",
+        badgeClass: "badge-peak",
+        note: "Start szczytowego Bloku 4 na nowym FTP: wtorki VO2max Peak (113% FTP), czwartki Próg Mleczanowy (3×13 min @ 100% FTP) oraz progresja oporu gum Trex.",
+        days: [
+          {
+            id: "w13-mon", day: "Poniedziałek • 04.01", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Progresja Oporu)", duration: "40 min", cadence: "3s w dół / 1s w górę",
+            powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg pod stopę)",
+            summary: "3 obwody Sesji A na mocniejszych gumach budujące sztywność i siłę wyprostu.",
+            warmup: "5 min rozgrzewki.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w13-tue", day: "Wtorek • 05.01", type: "bike",
+            title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.12)}–${Math.round(ftp * 1.15)} W (113% FTP)`,
+            summary: "5 × 4 min na 113% aktualnego FTP z przerwą 4 min @ 110 W.",
+            warmup: "12 min + 2×30s @ 111% FTP.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w13-thu", day: "Czwartek • 07.01", type: "bike",
+            title: "Próg Threshold 3×13 min", duration: "70 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.98)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
+            summary: "3 powtórzenia po 13 minut bezpośrednio na progu FTP, przerwa 5 min.",
+            warmup: "10 min + 3×20s @ 102% FTP.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w13-fri", day: "Piątek • 08.01", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Progresja Oporu)", duration: "35 min", cadence: "Faza powrotu 3s",
+            powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
+            summary: "3 obwody Sesji B stabilizujące miednicę i gorset mięśniowy pod jazdę progową.",
+            warmup: "5 min mobilizacji.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w13-sat", day: "Weekend • 09–10.01", type: "bike",
+            title: "Długa Baza Tlenowa Z2 (120 min)", duration: "135 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
+            summary: "120 minut równej jazdy w strefie tlenowej Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min @ 110 W."
+          }
+        ]
+      },
+      {
+        week: 14,
+        dates: "11.01 – 17.01.2027",
+        block: "Blok 4 Peak • VO2max Peak + Próg 3×14 min",
+        badgeClass: "badge-peak",
+        note: "Wydłużamy czas pracy na progu w czwartek do 42 minut (3×14 min) oraz weekendową bazę Z2 do 130 minut.",
+        days: [
+          {
+            id: "w14-mon", day: "Poniedziałek • 11.01", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Nogi i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
+            powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg)",
+            summary: "3 obwody Sesji A z pełną kontrolą stabilizacji kolana i miednicy.",
+            warmup: "5 min rozgrzewki.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w14-tue", day: "Wtorek • 12.01", type: "bike",
+            title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.12)}–${Math.round(ftp * 1.15)} W (113% FTP)`,
+            summary: "5 × 4 min VO2max Peak z przerwą 4 min.",
+            warmup: "12 min + 2×30s pobudzenia.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w14-thu", day: "Czwartek • 14.01", type: "bike",
+            title: "Próg Threshold 3×14 min", duration: "75 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.98)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
+            summary: "3 × 14 min bezpośrednio na progu mleczanowym, przerwa 5 min.",
+            warmup: "10 min + 3×20s pobudzenia.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w14-fri", day: "Piątek • 15.01", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
+            powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
+            summary: "3 obwody Sesji B.",
+            warmup: "5 min mobilizacji.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w14-sat", day: "Weekend • 16–17.01", type: "bike",
+            title: "Długa Baza Tlenowa Z2 (130 min)", duration: "145 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
+            summary: "130 minut spokojnej jazdy w strefie Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min @ 110 W."
+          }
+        ]
+      },
+      {
+        week: 15,
+        dates: "18.01 – 24.01.2027",
+        block: "Blok 4 Peak • Kulminacja Cyklu (Próg 3×15 min)",
+        badgeClass: "badge-peak",
+        note: "Najmocniejszy tydzień całego planu: wtorek VO2max Peak (114% FTP), czwartek 45 minut na progu (3×15 min). W piątek lżejsza Sesja B (2 obwody).",
+        days: [
+          {
+            id: "w15-mon", day: "Poniedziałek • 18.01", type: "trex", sessionKey: "A",
+            title: "Trex Sesja A (Ostatni pełny akcent siłowy)", duration: "40 min", cadence: "3s w dół / 1s w górę",
+            powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg)",
+            summary: "Ostatnia pełna 3-obwodowa sesja siłowa nóg i core przed fazą taperingu.",
+            warmup: "5 min rozgrzewki dynamicznej.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w15-tue", day: "Wtorek • 19.01", type: "bike",
+            title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 1.13)}–${Math.round(ftp * 1.15)} W (114% FTP)`,
+            summary: "5 × 4 min maksymalnej pracy tlenowej z przerwą 4 min @ 110 W.",
+            warmup: "12 min + 2×30s pobudzenia.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w15-thu", day: "Czwartek • 21.01", type: "bike",
+            title: "Próg Threshold 3×15 min", duration: "75 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.99)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
+            summary: "45 minut czystej jazdy progowej (3×15 min), przerwa 5 min.",
+            warmup: "10 min + 3×20s pobudzenia.",
+            cooldown: "5 min @ 110 W."
+          },
+          {
+            id: "w15-fri", day: "Piątek • 22.01", type: "trex", sessionKey: "B",
+            title: "Trex Sesja B (Podtrzymanie – 2 obwody)", duration: "25 min", cadence: "Płynna kontrola",
+            powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
+            summary: "2 spokojne obwody dla podtrzymania napięcia gorsetu mięśniowego.",
+            warmup: "5 min mobilizacji.",
+            cooldown: "3 min rozciągania."
+          },
+          {
+            id: "w15-sat", day: "Weekend • 23–24.01", type: "bike",
+            title: "Długa Baza Tlenowa Z2 (140 min)", duration: "155 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
+            summary: "140 minut spokojnej bazy tlenowej Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min @ 110 W."
+          }
+        ]
+      },
+      {
+        week: 16,
+        dates: "25.01 – 31.01.2027",
+        block: "FINAŁ • Tapering i Atak na 260 W (3,10 W/kg)",
+        badgeClass: "badge-trex",
+        note: "Tydzień finałowy! Odpoczywasz, kumulujesz glikogen (czwartek i piątek 100% wolne) i w weekend przystępujesz do testu na 260 W.",
+        days: [
+          {
+            id: "w16-mon", day: "Poniedziałek • 25.01", type: "trex", sessionKey: "B",
+            title: "Mobilizacja i Aktywacja z Żółtą Gumą", duration: "15 min", cadence: "Swobodny oddech",
+            powerFormula: () => "Guma: Żółta (4,5 kg)",
+            summary: "Delikatne otwarcie klatki piersiowej, łopatek i bioder – zero zmęczenia mięśniowego.",
+            warmup: "3 min spokojnego oddechu przeponowego.",
+            cooldown: "2 min rozluźnienia."
+          },
+          {
+            id: "w16-tue", day: "Wtorek • 26.01", type: "bike",
+            title: "Przetarcie Przed Finałem", duration: "50 min", cadence: "90–100 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.67)} W + 3×1 min @ ${Math.round(ftp * 1.02)} W`,
+            summary: "35 min lekkiego Z2 z trzema minutowymi otwarciami na 102% FTP (100 RPM).",
+            warmup: "10 min @ 110–135 W.",
+            cooldown: "5 min @ 100 W."
+          },
+          {
+            id: "w16-sat", day: "Weekend • 30–31.01", type: "test",
+            title: "FINAŁOWY TEST FTP (CEL: 260 W)", duration: "50 min", cadence: "85–95 RPM",
+            powerFormula: () => "CEL: 260 W (3,10 W/kg przy 84 kg)",
+            summary: "Finałowy Ramp Test lub Test 20-minutowy w MyWhoosh. Zadbaj o sen, nawodnienie, węglowodany i mocny nawiew!",
+            warmup: "Wbudowana w procedurę testową MyWhoosh.",
+            cooldown: "10 min bardzo luźnego kręcenia po teście."
+          }
+        ]
+      }
+    ];
+
+    // ==========================================================================
+    // 3. BAZA 8 ĆWICZEŃ TREX + SŁOWA KLUCZOWE DO REPOZYTORIUM ExerciseGymGifsDB
+    // ==========================================================================
+    const exercisesData = {
+      A: [
+        {
+          id: "bulgarian",
+          name: "1. Przysiad bułgarski z gumą pod stopą",
+          reps: "3 × 10–12 powt. / noga",
+          anchorLabel: "Pod śródstopiem przedniej stopy (bez drzwi)",
+          attachmentLabel: "2× Rączki piankowe (chwyt młotkowy przy barkach)",
+          defaultBand: "red",
+          bandB3: "Czerwona (7 kg) lub Niebieska (9 kg)",
+          bandB4: "Zielona (11 kg) lub Czarna (22,5 kg)",
+          anchorType: "foot_arch",
+          gifKeywords: ["bulgarian split squat", "split squat", "single leg squat", "lunge"],
+          cyclingBenefit: "Rozwija jednonóżną siłę wyprostu kolana i biodra (główna faza nacisku na pedał od godz. 12 do 5) oraz stabilizuje oś kolana.",
+          mountDiagramType: "foot",
+          mountNote: "Środek gumy leży płasko pod łukiem przedniego buta (nie pod samymi palcami). Oba końce z przypiętymi rączkami trzymasz symetrycznie przy obojczykach, łokcie skierowane w dół i lekko w przód.",
+          setupSteps: [
+            "Ustaw za sobą stabilne krzesło, ławkę lub kanapę (wys. ok. 40–45 cm) i oprzyj na niej grzbiet tylnej stopy.",
+            "Połóż środek wybranej gumy Trex na macie i przydepnij ją dokładnie śródstopiem przedniej stopy.",
+            "Przypnij obie rączki piankowe do karabińczyków, ugnij łokcie i unieś dłonie na wysokość barków (chwyt neutralny/młotkowy)."
+          ],
+          executionSteps: [
+            "Schodź biodrami pionowo w dół przez 3 sekundy przy lekko pochylonym prostym tułowiu (~15°), aż tylne kolano znajdzie się 3–4 cm nad matą.",
+            "Wbij mocno całą przednią stopę w podłogę i dynamicznie wypchnij ciało w górę, rozciągając oba pasma gumy.",
+            "Utrzymuj kolano przedniej nogi idealnie nad drugim palcem stopy (zero uciekania kolana do środka)."
+          ]
+        },
+        {
+          id: "hamstring",
+          name: "2. Uginanie podudzi leżąc (Mięśnie dwugłowe)",
+          reps: "3 × 12–15 powt.",
+          anchorLabel: "Pod dolną krawędzią drzwi (przy podłodze)",
+          attachmentLabel: "2× Opaski z rzepem na kostki (D-ring nad piętą)",
+          defaultBand: "yellow",
+          bandB3: "Żółta (4,5 kg) lub Czerwona (7 kg)",
+          bandB4: "Niebieska (9 kg)",
+          anchorType: "door_bottom",
+          gifKeywords: ["lying leg curl", "hamstring curl", "leg curl"],
+          cyclingBenefit: "Wzmacnia grupę kulszowo-goleniową odpowiadającą za aktywne przeciąganie pedału przez dolny martwy punkt korby.",
+          mountDiagramType: "door_ankle_bottom",
+          mountNote: "Piankowy stoper zaczepu wsuń pod dolną szczelinę drzwi od zewnętrznej strony i zamknij drzwi na klucz. Opaski zapnij nad kostkami z metalowym kółkiem D-ring skierowanym w tył nad piętą.",
+          setupSteps: [
+            "Wsuń zaczep drzwiowy pod dolną krawędź drzwi i zablokuj zamek drzwi.",
+            "Zapnij ciasno obie opaski z rzepem wokół kostek (D-ring nad piętą) i wepnij karabińczyki gumy.",
+            "Połóż się na brzuchu głową dalej od drzwi tak, aby przy wyprostowanych kolanach guma była już wstępnie napięta."
+          ],
+          executionSteps: [
+            "Oprzyj czoło na dłoniach, napnij pośladki i mocno dociśnij kość łonową do maty (nie odrywaj bioder od podłoża).",
+            "Zegnij kolana, przyciągając pięty w stronę pośladków nieco ponad kąt 90 stopni.",
+            "Zatrzymaj spięcie na 1 sekundę i opuszczaj stopy powoli przez pełne 3 sekundy."
+          ]
+        },
+        {
+          id: "pallof",
+          name: "3. Wyciskanie Pallofa stojąc (Antyrotacja Core)",
+          reps: "3 × 10 powt. / strona",
+          anchorLabel: "Boczna szczelina drzwi na wysokości mostka",
+          attachmentLabel: "1× Rączka piankowa trzymana oburącz (dłoń na dłoni)",
+          defaultBand: "blue",
+          bandB3: "Czerwona (7 kg) lub Niebieska (9 kg)",
+          bandB4: "Zielona (11 kg)",
+          anchorType: "door_mid_side",
+          gifKeywords: ["pallof", "cable twist", "standing twist", "torso rotation", "wood chop"],
+          cyclingBenefit: "Usztywnia gorset mięśniowy i miednicę – zapobiega kołysaniu tułowiem na boki podczas generowania 260 W na trenażerze.",
+          mountDiagramType: "door_single_handle",
+          mountNote: "Zaczep w bocznej szczelinie drzwi na wysokości klatki piersiowej. Oba karabińczyki gumy wpięte w JEDNĄ wspólną rączkę trzymaną obiema dłońmi przed mostkiem.",
+          setupSteps: [
+            "Zamocuj zaczep w bocznej krawędzi drzwi na wysokości mostka i zamknij drzwi.",
+            "Przypnij oba końce gumy do jednej wspólnej rączki piankowej.",
+            "Stań bokiem (90°) do drzwi, chwyć rączkę oburącz przy mostku i odejdź w bok na ok. 1,5 metra."
+          ],
+          executionSteps: [
+            "Ustaw stopy nieco szerzej niż biodra, lekko ugnij kolana, ściągnij łopatki i napnij brzuch.",
+            "Wypchnij dłonie idealnie prosto przed środek mostka do wyprostu łokci, stawiając opór sile skręcającej tułów.",
+            "Zatrzymaj pełny wyprost na 2 sekundy i kontrolowanie cofnij rączkę do klatki piersiowej."
+          ]
+        },
+        {
+          id: "hipflexor",
+          name: "4. Przyciąganie kolana leżąc (Zginacze bioder)",
+          reps: "3 × 12–15 powt. / noga",
+          anchorLabel: "Pod dolną krawędzią drzwi (przy podłodze)",
+          attachmentLabel: "1× Opaska na kostkę (D-ring z przodu kostki)",
+          defaultBand: "red",
+          bandB3: "Żółta (4,5 kg) lub Czerwona (7 kg)",
+          bandB4: "Niebieska (9 kg)",
+          anchorType: "door_bottom",
+          gifKeywords: ["lying leg raise", "lying knee", "knee raise", "hip raise", "reverse crunch"],
+          cyclingBenefit: "Wzmacnia mięsień biodrowo-lędźwiowy oraz dolny brzuch, dając swobodę utrzymania kadencji 95–105 RPM w blokach VO2max.",
+          mountDiagramType: "door_ankle_bottom",
+          mountNote: "Zaczep pod dolną krawędzią drzwi. Leżysz na plecach stopami w stronę drzwi; opaska zapięta na kostce z kółkiem D-ring skierowanym w stronę drzwi.",
+          setupSteps: [
+            "Umieść zaczep pod dolną krawędzią drzwi.",
+            "Zapnij opaskę wokół lewej kostki, przypnij karabińczyki gumy i połóż się na plecach stopami w stronę drzwi.",
+            "Odsuń się na tyle, by przy wyprostowanej nodze czuć wyraźny naciąg gumy; wciśnij lędźwie płasko w matę."
+          ],
+          executionSteps: [
+            "Unieś obie pięty na 5 cm nad podłogę.",
+            "Dynamicznie przyciągnij kolano nogi z opaską w stronę klatki piersiowej ponad kąt 90 stopni w biodrze.",
+            "Przez 3 sekundy wracaj nogą do wyprostu bez odrywania dolnych pleców od maty. Następnie zmień nogę."
+          ]
+        }
+      ],
+      B: [
+        {
+          id: "kickback",
+          name: "1. Wypychanie nogi w tył stojąc (Glute Kickback)",
+          reps: "3 × 12–15 powt. / noga",
+          anchorLabel: "Pod dolną krawędzią drzwi (przy podłodze)",
+          attachmentLabel: "1× Opaska na kostkę (D-ring z przodu kostki)",
+          defaultBand: "blue",
+          bandB3: "Czerwona (7 kg) lub Niebieska (9 kg)",
+          bandB4: "Zielona (11 kg)",
+          anchorType: "door_bottom",
+          gifKeywords: ["glute kickback", "cable kickback", "kickback", "hip extension"],
+          cyclingBenefit: "Aktywuje mięsień pośladkowy wielki – największy prostownik biodra napędzający korbę w pochylonej pozycji szosowej.",
+          mountDiagramType: "door_ankle_bottom",
+          mountNote: "Zaczep pod dolną krawędzią drzwi. Stoisz przodem do drzwi z dłońmi opartymi o skrzydło drzwi, guma biegnie od dołu do opaski na kostce nogi zakrocznej.",
+          setupSteps: [
+            "Zamocuj zaczep pod dolną krawędzią drzwi i zapnij opaskę na prawej kostce (D-ring z przodu).",
+            "Stań przodem do drzwi w odległości ok. 75 cm, oprzyj dłonie o drzwi na wysokości barków i pochyl tułów o ~25°.",
+            "Przenieś ciężar na lekko ugiętą nogę podporową."
+          ],
+          executionSteps: [
+            "Zablokuj brzuch, aby podczas ruchu nie pogłębiać wygięcia w lędźwiach.",
+            "Prowadząc piętę w tył na prawie prostym kolanie, wypchnij nogę za linię biodra siłą samego pośladka.",
+            "Zatrzymaj spięcie na 1,5 sekundy w szczycie ruchu i powoli wróć stopą pod biodro."
+          ]
+        },
+        {
+          id: "row",
+          name: "2. Wiosłowanie oburącz stojąc (Plecy i Łopatki)",
+          reps: "3 × 12–15 powt.",
+          anchorLabel: "Boczna szczelina drzwi na wysokości pępka",
+          attachmentLabel: "2× Rączki piankowe (chwyt neutralny – kciuki w górę)",
+          defaultBand: "green",
+          bandB3: "Niebieska (9 kg) lub Zielona (11 kg)",
+          bandB4: "Zielona (11 kg) + Czerwona (7 kg)",
+          anchorType: "door_mid_navel",
+          gifKeywords: ["seated cable row", "cable row", "standing row", "band row", "back row"],
+          cyclingBenefit: "Wzmacnia mięśnie międzyłopatkowe i najszersze grzbietu – zapobiega garbieniu się i bólom karku na 2-godzinnych sesjach Z2.",
+          mountDiagramType: "door_dual_handles",
+          mountNote: "Zaczep w bocznej szczelinie na wysokości pępka. Dwie osobne rączki piankowe trzymane chwytem neutralnym (młotkowym).",
+          setupSteps: [
+            "Umieść zaczep w bocznej krawędzi drzwi na wysokości pępka i zamknij drzwi.",
+            "Przypnij dwie osobne rączki do obu końców gumy, chwyć je i cofnij się o ok. 1,5 m przodem do drzwi.",
+            "Stań na szerokość bioder, lekko ugnij kolana i wyprostuj klatkę piersiową."
+          ],
+          executionSteps: [
+            "Zainicjuj ruch ściągnięciem łopatek w dół i do kręgosłupa (nie unoś barków do uszu).",
+            "Przyciągnij obie rączki do dolnych żeber, prowadząc łokcie blisko tułowia.",
+            "Przytrzymaj 1 sekundę i przez 3 sekundy kontrolowanie wyprostuj ramiona w stronę drzwi."
+          ]
+        },
+        {
+          id: "chestpress",
+          name: "3. Wyciskanie sprzed klatki w wykroku",
+          reps: "3 × 10–12 powt.",
+          anchorLabel: "Boczna szczelina drzwi na wysokości barków",
+          attachmentLabel: "2× Rączki piankowe (taśmy prowadzone pod pachami)",
+          defaultBand: "blue",
+          bandB3: "Czerwona (7 kg) lub Niebieska (9 kg)",
+          bandB4: "Zielona (11 kg)",
+          anchorType: "door_mid_shoulder",
+          gifKeywords: ["standing cable chest press", "cable chest press", "chest press", "bench press"],
+          cyclingBenefit: "Stabilizuje obręcz barkową i tricepsy, odciążając dłonie oraz nadgarstki oparte na klamkach kierownicy.",
+          mountDiagramType: "door_dual_handles",
+          mountNote: "Zaczep na wysokości barków. Stoisz TYŁEM do drzwi w wykroku; oba pasma gumy biegną czysto pod pachami (nie ocierają o szyję ani górę barków).",
+          setupSteps: [
+            "Zamocuj zaczep na wysokości barków i przypnij dwie osobne rączki piankowe.",
+            "Odwróć się tyłem do drzwi, przeprowadź pasma gumy pod pachami i chwyć rączki nachwytem przy klatce.",
+            "Zrób krok wykroczny do przodu i pochyl lekko cały tułów (~15°)."
+          ],
+          executionSteps: [
+            "Wypchnij obie rączki po lekkim łuku przed środek mostka do wyprostu łokci.",
+            "Trzymaj napięty brzuch i ściągnięte żebra, nie pozwalając gumie wyginać lędźwi.",
+            "Powoli przez 3 sekundy ugnij łokcie pod kątem ~45° względem tułowia."
+          ]
+        },
+        {
+          id: "skier",
+          name: "4. Ściąganie ramion z góry – Narciarz (Lats & Core)",
+          reps: "3 × 12–15 powt.",
+          anchorLabel: "Nad górną krawędzią drzwi (powyżej głowy)",
+          attachmentLabel: "2× Rączki piankowe (nachwyt, prawie proste łokcie)",
+          defaultBand: "green",
+          bandB3: "Niebieska (9 kg) lub Zielona (11 kg)",
+          bandB4: "Zielona (11 kg) + Czerwona (7 kg)",
+          anchorType: "door_top",
+          gifKeywords: ["straight arm pulldown", "rope pulldown", "cable pullover", "lat pulldown"],
+          cyclingBenefit: "Łączy pracę mięśni najszerszych grzbietu z głębokim gorsetem brzucha – przenosi zaparcie rąk o kierownicę prosto na moc w korbie.",
+          mountDiagramType: "door_top_handles",
+          mountNote: "Przerzuć piankowy stoper zaczepu górą nad skrzydłem drzwi i domknij drzwi. Dwie rączki ściągane szerokim półkolem od góry aż do linii bioder.",
+          setupSteps: [
+            "Przełóż zaczep nad górną krawędzią drzwi i zamknij je.",
+            "Chwyć obie rączki, stań przodem do drzwi ok. 1,4 m od nich i pochyl prosty tułów w biodrach o ~30°.",
+            "Wyciągnij ramiona wysoko w górę w linii taśmy, czując rozciąganie pod pachami."
+          ],
+          executionSteps: [
+            "Na lekko ugiętych, zablokowanych łokciach (~10°) ściągnij dłonie półkolem w dół aż do boków ud.",
+            "W dolnym punkcie mocno zepnij brzuch oraz najszersze grzbietu przy wydechu.",
+            "Wracaj ramionami w górę powoli przez 3 sekundy bez szarpania barkami."
+          ]
+        }
+      ]
+    };
+
+    // ==========================================================================
+    // 4. STAN APLIKACJI I INTEGRACJA Z GITHUB ExerciseGymGifsDB
+    // ==========================================================================
+    let savedCompleted = {};
+    try {
+      savedCompleted = JSON.parse(safeStorageGet(window.localStorage, "ftp_trex_done_v3", "{}")) || {};
+    } catch (e) {
+      savedCompleted = {};
+    }
+
+    const state = {
+      ftp: Number(safeStorageGet(window.localStorage, "ftp_trex_ftp_v3", 225)) || 225,
+      weight: Number(safeStorageGet(window.localStorage, "ftp_trex_weight_v3", 84)) || 84,
+      selectedWeek: 9,
+      completed: savedCompleted,
+      activeSession: "A",
+      activeExerciseIndex: 0,
+      selectedBandKey: "red",
+      vizMode: "split", // "split" | "gif" | "3d"
+      isPlaying: true,
+      slowMo: false,
+      phase: 0,
+      camView: "iso",
+      gifCatalog: [], // [{ path, name, cleanLower, url }]
+      gifBranch: "main",
+      gifLoadedOk: false,
+      customGifOverrides: {} // { exerciseId: url }
+    };
+
+    async function loadExerciseGymGifsDB() {
+      const statusEl = document.getElementById("github-db-status");
+      const cachedJson = safeStorageGet(window.sessionStorage, "exercisegymgifsdb_tree_v1", null);
+      if (cachedJson) {
+        try {
+          const parsed = JSON.parse(cachedJson);
+          if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+            state.gifBranch = parsed.branch || "main";
+            state.gifCatalog = parsed.items;
+            state.gifLoadedOk = true;
+            if (statusEl) {
+              statusEl.textContent = `Połączono z ExerciseGymGifsDB (${state.gifCatalog.length} GIF-ów)`;
+              statusEl.style.color = "var(--emerald)";
+            }
+            populateGifDropdown("");
+            updateCurrentExerciseGif();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      const branchesToTry = ["main", "master"];
+      try {
+        const repoResp = await fetch("https://api.github.com/repos/JahelCuadrado/ExerciseGymGifsDB");
+        if (repoResp.ok) {
+          const repoInfo = await repoResp.json();
+          if (repoInfo && repoInfo.default_branch) {
+            branchesToTry.unshift(repoInfo.default_branch);
+          }
+        }
+      } catch (e) {}
+
+      const uniqueBranches = [...new Set(branchesToTry)];
+      for (const br of uniqueBranches) {
+        try {
+          const treeResp = await fetch(`https://api.github.com/repos/JahelCuadrado/ExerciseGymGifsDB/git/trees/${br}?recursive=1`);
+          if (!treeResp.ok) continue;
+          const treeData = await treeResp.json();
+          if (!treeData || !Array.isArray(treeData.tree)) continue;
+
+          const gifs = treeData.tree
+            .filter(node => node.type === "blob" && /\.gif$/i.test(node.path))
+            .map(node => {
+              const parts = node.path.split("/");
+              const fileName = parts[parts.length - 1].replace(/\.gif$/i, "");
+              const folder = parts.length > 1 ? parts.slice(0, -1).join(" / ") : "";
+              const display = folder ? `[${folder}] ${fileName.replace(/[-_]+/g, " ")}` : fileName.replace(/[-_]+/g, " ");
+              const encodedPath = node.path.split("/").map(encodeURIComponent).join("/");
+              return {
+                path: node.path,
+                name: display,
+                cleanLower: `${folder} ${fileName}`.toLowerCase().replace(/[-_]+/g, " "),
+                url: `https://raw.githubusercontent.com/JahelCuadrado/ExerciseGymGifsDB/${br}/${encodedPath}`
+              };
+            });
+
+          if (gifs.length > 0) {
+            state.gifBranch = br;
+            state.gifCatalog = gifs;
+            state.gifLoadedOk = true;
+            safeStorageSet(window.sessionStorage, "exercisegymgifsdb_tree_v1", JSON.stringify({ branch: br, items: gifs }));
+            if (statusEl) {
+              statusEl.textContent = `Połączono z ExerciseGymGifsDB (${gifs.length} animacji GIF)`;
+              statusEl.style.color = "var(--emerald)";
+            }
+            populateGifDropdown(document.getElementById("gif-search-input")?.value || "");
+            updateCurrentExerciseGif();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      if (statusEl) {
+        statusEl.textContent = "Tryb lokalny wzorca (limit API GitHub) + Pełne 3D";
+        statusEl.style.color = "var(--amber)";
+      }
+      populateGifDropdown("");
+      updateCurrentExerciseGif();
+    }
+
+    function findBestGifForExercise(ex) {
+      if (!state.gifCatalog.length) return null;
+      if (state.customGifOverrides[ex.id]) {
+        const foundCustom = state.gifCatalog.find(g => g.url === state.customGifOverrides[ex.id]);
+        if (foundCustom) return foundCustom;
+      }
+
+      let bestItem = null;
+      let bestScore = -1;
+
+      for (const item of state.gifCatalog) {
+        let score = 0;
+        ex.gifKeywords.forEach((kw, idx) => {
+          const kwLow = kw.toLowerCase();
+          if (item.cleanLower.includes(kwLow)) {
+            score += (20 - idx * 3);
+          } else {
+            const words = kwLow.split(/\s+/);
+            const matchedWords = words.filter(w => w.length > 2 && item.cleanLower.includes(w));
+            if (matchedWords.length === words.length) {
+              score += (12 - idx * 2);
+            } else if (matchedWords.length > 0) {
+              score += matchedWords.length * 2;
+            }
+          }
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          bestItem = item;
+        }
+      }
+
+      return bestScore > 0 ? bestItem : state.gifCatalog[0];
+    }
+
+    function populateGifDropdown(queryText) {
+      const selectEl = document.getElementById("gif-select-dropdown");
+      if (!selectEl) return;
+
+      if (!state.gifCatalog.length) {
+        selectEl.innerHTML = `<option value="">Brak połączenia z listą GIF API GitHub – działa animowany wzorzec lokalny</option>`;
+        return;
+      }
+
+      const q = (queryText || "").trim().toLowerCase();
+      const filtered = q
+        ? state.gifCatalog.filter(g => g.cleanLower.includes(q))
+        : state.gifCatalog;
+
+      const slice = filtered.slice(0, 250);
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+      const activeGif = findBestGifForExercise(ex);
+
+      if (!slice.length) {
+        selectEl.innerHTML = `<option value="">Brak wyników dla "${queryText}" (spróbuj po ang. np. squat, row, curl)</option>`;
+        return;
+      }
+
+      selectEl.innerHTML = slice.map(g => {
+        const sel = activeGif && activeGif.url === g.url ? "selected" : "";
+        return `<option value="${g.url}" ${sel}>${g.name}</option>`;
+      }).join("");
+    }
+
+    function buildAnimatedSvgReferenceFallback(ex, bandObj) {
+      return `
+        <svg viewBox="0 0 280 230" width="100%" height="215" style="max-width:280px;">
+          <defs>
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff5a1f"/>
+              <stop offset="100%" stop-color="#d9430f"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="196" width="244" height="6" rx="3" fill="#16171a"/>
+          <rect x="34" y="32" width="12" height="164" rx="3" fill="#cfc9bb" stroke="#16171a" stroke-width="1.5"/>
+          <circle cx="46" cy="${ex.anchorType === "door_top" ? 42 : ex.anchorType === "door_bottom" ? 190 : 112}" r="6" fill="#ff5a1f" stroke="#16171a" stroke-width="1.5"/>
+          <line x1="46" y1="${ex.anchorType === "door_top" ? 42 : ex.anchorType === "door_bottom" ? 190 : 112}" x2="155" y2="108" stroke="${bandObj.css}" stroke-width="4" stroke-dasharray="6 3">
+            <animate attributeName="x2" values="138;172;138" dur="2.2s" repeatCount="indefinite"/>
+          </line>
+          <circle cx="164" cy="64" r="15" fill="#e0a986"/>
+          <rect x="151" y="82" width="26" height="58" rx="10" fill="url(#bodyGrad)"/>
+          <line x1="164" y1="92" x2="155" y2="108" stroke="#e0a986" stroke-width="9" stroke-linecap="round">
+            <animate attributeName="x2" values="138;172;138" dur="2.2s" repeatCount="indefinite"/>
+          </line>
+          <line x1="158" y1="138" x2="148" y2="194" stroke="#55565c" stroke-width="10" stroke-linecap="round"/>
+          <line x1="170" y1="138" x2="182" y2="194" stroke="#55565c" stroke-width="10" stroke-linecap="round"/>
+          <text x="140" y="220" text-anchor="middle" fill="#55565c" font-size="11.5" font-weight="bold">Wzorzec ruchu + obok pełny symulator 3D</text>
+        </svg>
+      `;
+    }
+
+    function updateCurrentExerciseGif() {
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+      const bandObj = TREX_BANDS.find(b => b.key === state.selectedBandKey) || TREX_BANDS[1];
+      const imgEl = document.getElementById("exercise-gif-img");
+      const fallbackEl = document.getElementById("gif-fallback-container");
+      const gifBox = document.getElementById("gif-box");
+      const captionEl = document.getElementById("gif-current-name");
+      const rawLinkEl = document.getElementById("gif-raw-link");
+
+      if (!imgEl || !fallbackEl || !gifBox) return;
+
+      const matched = findBestGifForExercise(ex);
+      if (!matched) {
+        imgEl.style.display = "none";
+        fallbackEl.style.display = "flex";
+        gifBox.classList.add("fallback-dark");
+        fallbackEl.innerHTML = buildAnimatedSvgReferenceFallback(ex, bandObj);
+        if (captionEl) captionEl.textContent = ex.name;
+        if (rawLinkEl) rawLinkEl.href = "https://github.com/JahelCuadrado/ExerciseGymGifsDB";
+        return;
+      }
+
+      if (captionEl) captionEl.textContent = `GIF: ${matched.name}`;
+      if (rawLinkEl) rawLinkEl.href = matched.url;
+
+      imgEl.onload = () => {
+        gifBox.classList.remove("fallback-dark");
+        fallbackEl.style.display = "none";
+        imgEl.style.display = "block";
+      };
+      imgEl.onerror = () => {
+        imgEl.style.display = "none";
+        gifBox.classList.add("fallback-dark");
+        fallbackEl.style.display = "flex";
+        fallbackEl.innerHTML = buildAnimatedSvgReferenceFallback(ex, bandObj);
+      };
+      imgEl.src = matched.url;
+
+      const selectEl = document.getElementById("gif-select-dropdown");
+      if (selectEl && selectEl.options.length > 0) {
+        selectEl.value = matched.url;
+      }
+    }
+
+    // ==========================================================================
+    // 5. ZBLIŻENIOWE SCHEMATY TECHNICZNE MONTAŻU TAŚMY I CHWYTU (SVG)
+    // ==========================================================================
+    function buildMountSVG(ex, bandObj) {
+      const c = bandObj.css;
+      if (ex.mountDiagramType === "foot") {
+        return `
+          <svg viewBox="0 0 360 155" width="100%" height="150" style="background:#efebe2; border:1.5px solid #16171a;">
+            <text x="12" y="20" fill="#55565c" font-size="11.5" font-weight="bold">MONTAŻ BEZ DRZWI: POD ŚRÓDSTOPIEM + 2 RĄCZKI</text>
+            <rect x="20" y="128" width="320" height="8" rx="3" fill="#16171a"/>
+            <path d="M115,126 L215,126 C222,126 225,118 218,113 L178,100 L155,82 L125,85 L115,112 Z" fill="#e4dfd3" stroke="#16171a" stroke-width="1.5"/>
+            <rect x="115" y="122" width="103" height="5" rx="2" fill="#16171a"/>
+            <ellipse cx="164" cy="127" rx="14" ry="4" fill="${c}"/>
+            <path d="M154,126 C140,95 130,68 126,46" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M174,126 C188,95 198,68 202,46" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="112" y="34" width="28" height="9" rx="4" fill="#16171a" stroke="#55565c" stroke-width="1.5"/>
+            <rect x="188" y="34" width="28" height="9" rx="4" fill="#16171a" stroke="#55565c" stroke-width="1.5"/>
+            <text x="228" y="43" fill="#d9430f" font-size="11" font-weight="bold">2× Rączki przy barkach</text>
+            <text x="228" y="118" fill="#8a5a10" font-size="11" font-weight="bold">Pod łukiem stopy</text>
+          </svg>
+        `;
+      }
+      if (ex.mountDiagramType === "door_ankle_bottom") {
+        return `
+          <svg viewBox="0 0 360 155" width="100%" height="150" style="background:#efebe2; border:1.5px solid #16171a;">
+            <text x="12" y="20" fill="#55565c" font-size="11.5" font-weight="bold">MONTAŻ DOLNY: ZACZEP POD DRZWIAMI + OPASKA NA KOSTKĘ</text>
+            <rect x="20" y="132" width="320" height="6" fill="#16171a"/>
+            <rect x="68" y="28" width="18" height="100" fill="#cfc9bb" stroke="#16171a" stroke-width="1"/>
+            <circle cx="52" cy="129" r="9" fill="#ff5a1f"/>
+            <line x1="60" y1="129" x2="98" y2="129" stroke="#55565c" stroke-width="3"/>
+            <circle cx="102" cy="129" r="4" fill="none" stroke="#d9430f" stroke-width="2"/>
+            <path d="M106,129 L242,108" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M252,58 L252,115 L292,126 L244,126 Z" fill="#e0a986" stroke="#16171a" stroke-width="1"/>
+            <rect x="242" y="98" width="22" height="14" rx="3" fill="#16171a" stroke="#3f7a63" stroke-width="2"/>
+            <circle cx="241" cy="105" r="4" fill="none" stroke="#16171a" stroke-width="2"/>
+            <text x="24" y="112" fill="#8a5a10" font-size="10.5" font-weight="bold">Stoper za drzwiami</text>
+            <text x="190" y="88" fill="#2f6350" font-size="11" font-weight="bold">Opaska rzep + D-ring</text>
+          </svg>
+        `;
+      }
+      if (ex.mountDiagramType === "door_single_handle") {
+        return `
+          <svg viewBox="0 0 360 155" width="100%" height="150" style="background:#efebe2; border:1.5px solid #16171a;">
+            <text x="12" y="20" fill="#55565c" font-size="11.5" font-weight="bold">MONTAŻ BOCZNY: OBIE KOŃCÓWKI GUMY W 1 RĄCZKĘ</text>
+            <rect x="64" y="30" width="18" height="112" fill="#cfc9bb" stroke="#16171a" stroke-width="1"/>
+            <circle cx="48" cy="86" r="9" fill="#ff5a1f"/>
+            <line x1="57" y1="86" x2="95" y2="86" stroke="#55565c" stroke-width="3"/>
+            <circle cx="99" cy="86" r="4.5" fill="none" stroke="#d9430f" stroke-width="2"/>
+            <path d="M104,84 Q175,74 246,84" fill="none" stroke="${c}" stroke-width="4"/>
+            <path d="M104,88 Q175,98 246,88" fill="none" stroke="${c}" stroke-width="4"/>
+            <polygon points="246,86 268,70 268,102" fill="none" stroke="#55565c" stroke-width="2"/>
+            <rect x="266" y="66" width="11" height="40" rx="5" fill="#16171a" stroke="#d9430f" stroke-width="2"/>
+            <text x="284" y="84" fill="#d9430f" font-size="11" font-weight="bold">1× Rączka</text>
+            <text x="284" y="99" fill="#55565c" font-size="10.5">(chwyt oburącz)</text>
+            <text x="22" y="68" fill="#8a5a10" font-size="10.5" font-weight="bold">Wys. mostka</text>
+          </svg>
+        `;
+      }
+      const isTop = ex.mountDiagramType === "door_top_handles";
+      return `
+        <svg viewBox="0 0 360 155" width="100%" height="150" style="background:#efebe2; border:1.5px solid #16171a;">
+          <text x="12" y="20" fill="#55565c" font-size="11.5" font-weight="bold">${isTop ? "MONTAŻ GÓRNY: ZACZEP NAD DRZWIAMI + 2 RĄCZKI" : "MONTAŻ ŚRODKOWY: ZACZEP W SZCZELINIE + 2 RĄCZKI"}</text>
+          <rect x="64" y="${isTop ? 44 : 28}" width="18" height="100" fill="#cfc9bb" stroke="#16171a" stroke-width="1"/>
+          <circle cx="48" cy="${isTop ? 40 : 84}" r="9" fill="#ff5a1f"/>
+          <line x1="57" y1="${isTop ? 40 : 84}" x2="96" y2="${isTop ? 44 : 84}" stroke="#55565c" stroke-width="3"/>
+          <circle cx="100" cy="${isTop ? 45 : 84}" r="4.5" fill="none" stroke="#d9430f" stroke-width="2"/>
+          <line x1="105" y1="${isTop ? 45 : 82}" x2="252" y2="66" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+          <line x1="105" y1="${isTop ? 47 : 86}" x2="252" y2="112" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="252,66 270,56 270,76" fill="none" stroke="#55565c" stroke-width="1.8"/>
+          <rect x="268" y="53" width="10" height="26" rx="4" fill="#16171a" stroke="#d9430f" stroke-width="1.8"/>
+          <polygon points="252,112 270,102 270,122" fill="none" stroke="#55565c" stroke-width="1.8"/>
+          <rect x="268" y="99" width="10" height="26" rx="4" fill="#16171a" stroke="#d9430f" stroke-width="1.8"/>
+          <text x="285" y="70" fill="#d9430f" font-size="11" font-weight="bold">Lewa rączka</text>
+          <text x="285" y="116" fill="#d9430f" font-size="11" font-weight="bold">Prawa rączka</text>
+          <text x="20" y="66" fill="#8a5a10" font-size="10.5" font-weight="bold">${isTop ? "Góra drzwi" : "Stoper w szczelinie"}</text>
+        </svg>
+      `;
+    }
+
+    // ==========================================================================
+    // 6. RENDEROWANIE ZAKŁADEK I INTERFEJSU UŻYTKOWNIKA
+    // ==========================================================================
+    function updatePowerMetrics() {
+      const ftp = Math.max(100, Math.min(500, state.ftp));
+      const weight = Math.max(40, Math.min(160, state.weight));
+      const curWkg = (ftp / weight).toFixed(2).replace(".", ",");
+      const tgtWkg = (260 / weight).toFixed(2).replace(".", ",");
+      const badge = document.getElementById("wkg-badge");
+      if (badge) badge.textContent = `${curWkg} → ${tgtWkg} W/kg`;
+      renderSchedule();
+      renderZones();
+    }
+
+    function updateProgressKPI() {
+      let total = 0;
+      let done = 0;
+      weeksData.forEach(w => w.days.forEach(d => {
+        total++;
+        if (state.completed[d.id]) done++;
+      }));
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const txt = document.getElementById("progress-text");
+      const pctEl = document.getElementById("progress-pct");
+      const bar = document.getElementById("progress-bar");
+      if (txt) txt.textContent = `${done} / ${total} sesji`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (bar) bar.style.width = `${pct}%`;
+    }
+
+    function renderWeekSelector() {
+      const container = document.getElementById("week-selector");
+      if (!container) return;
+      container.innerHTML = weeksData.map(w => {
+        const isSel = w.week === state.selectedWeek;
+        const doneCnt = w.days.filter(d => state.completed[d.id]).length;
+        const allDone = doneCnt === w.days.length;
+        return `
+          <button type="button" data-week="${w.week}" class="week-pill ${isSel ? "selected" : ""}">
+            <div class="week-pill-head">
+              <span>Tydz. ${w.week}</span>
+              <span style="font-size:12px; color:${allDone ? "var(--emerald)" : "var(--text-muted)"};">${doneCnt}/${w.days.length}</span>
+            </div>
+            <div class="week-pill-date">${w.dates.split("–")[0].trim()}</div>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".week-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedWeek = Number(btn.dataset.week);
+          renderWeekSelector();
+          renderSchedule();
+        });
+      });
+    }
+
+    function renderSchedule() {
+      const w = weeksData.find(item => item.week === state.selectedWeek) || weeksData[0];
+      const banner = document.getElementById("week-detail-banner");
+      if (banner) {
+        banner.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:6px;">
+            <span class="badge ${w.badgeClass}">${w.block}</span>
+            <span style="font-size:14px; font-weight:700; color:var(--text-muted);">${w.dates}</span>
+          </div>
+          <p style="font-size:15px; color:var(--text-soft);">${w.note}</p>
+        `;
+      }
+
+      const grid = document.getElementById("schedule-grid");
+      if (!grid) return;
+
+      grid.innerHTML = w.days.map(d => {
+        const isDone = !!state.completed[d.id];
+        let badgeHtml = `<span class="badge badge-bike">Rower MyWhoosh</span>`;
+        if (d.type === "trex") badgeHtml = `<span class="badge badge-trex">Ekspandery Trex</span>`;
+        if (d.type === "test") badgeHtml = `<span class="badge badge-test">Test Mocy FTP</span>`;
+
+        return `
+          <div class="day-card ${isDone ? "done" : ""}">
+            <div>
+              <div class="day-top">
+                <span class="day-label">${d.day}</span>
+                ${badgeHtml}
+              </div>
+              <h3 class="day-title">${d.title}</h3>
+              <div class="metrics-list">
+                <div class="metric-line"><span class="k">Moc / Opór:</span><span class="v text-sky">${d.powerFormula(state.ftp)}</span></div>
+                <div class="metric-line"><span class="k">Kadencja / Tempo:</span><span class="v">${d.cadence}</span></div>
+                <div class="metric-line"><span class="k">Czas całkowity:</span><span class="v">${d.duration}</span></div>
+              </div>
+              <p class="day-desc">${d.summary}</p>
+              <details class="protocol-details">
+                <summary>Rozgrzewka i schłodzenie</summary>
+                <div class="protocol-body">
+                  <div><strong class="text-amber">Warm-up:</strong> ${d.warmup}</div>
+                  <div><strong class="text-sky">Cool-down:</strong> ${d.cooldown}</div>
+                </div>
+              </details>
+            </div>
+            <div class="day-actions">
+              <label class="done-checkbox" style="color:${isDone ? "var(--emerald)" : "var(--text-soft)"};">
+                <input type="checkbox" data-done-id="${d.id}" ${isDone ? "checked" : ""} />
+                <span>${isDone ? "Ukończono" : "Oznacz wykonanie"}</span>
+              </label>
+              ${d.type === "trex" ? `<button type="button" data-open-trex="${d.sessionKey}" class="btn-jump-viz">Otwórz GIF + 3D &rarr;</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("input[data-done-id]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          state.completed[cb.dataset.doneId] = cb.checked;
+          safeStorageSet(window.localStorage, "ftp_trex_done_v3", JSON.stringify(state.completed));
+          updateProgressKPI();
+          renderWeekSelector();
+          renderSchedule();
+        });
+      });
+
+      grid.querySelectorAll("button[data-open-trex]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeSession = btn.dataset.openTrex;
+          state.activeExerciseIndex = 0;
+          state.selectedBandKey = exercisesData[state.activeSession][0].defaultBand;
+          switchTab("studio3d");
+          renderExerciseStudio();
+        });
+      });
+    }
+
+    function renderBandSelector() {
+      const container = document.getElementById("band-selector");
+      if (!container) return;
+      container.innerHTML = TREX_BANDS.map(b => `
+        <button type="button" data-band-key="${b.key}" class="band-chip ${state.selectedBandKey === b.key ? "active" : ""}">
+          <span class="dot-color" style="background:${b.css};"></span>
+          <span>${b.name}</span>
+        </button>
+      `).join("");
+
+      container.querySelectorAll(".band-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedBandKey = btn.dataset.bandKey;
+          renderBandSelector();
+          renderExerciseDetailCard();
+          syncSceneConfig();
+          updateCurrentExerciseGif();
+        });
+      });
+    }
+
+    function renderExerciseStudio() {
+      document.querySelectorAll(".btn-session").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.session === state.activeSession);
+      });
+
+      const list = exercisesData[state.activeSession];
+      const listEl = document.getElementById("exercise-list");
+      if (listEl) {
+        listEl.innerHTML = list.map((ex, idx) => `
+          <button type="button" data-ex-idx="${idx}" class="ex-btn ${idx === state.activeExerciseIndex ? "active" : ""}">
+            <div class="ex-btn-title">${ex.name}</div>
+            <div class="ex-btn-meta">
+              <span>${ex.reps}</span>
+              <span class="text-amber" style="font-weight:700;">${ex.anchorLabel.split("(")[0].trim()}</span>
+            </div>
+          </button>
+        `).join("");
+
+        listEl.querySelectorAll("button[data-ex-idx]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.activeExerciseIndex = Number(btn.dataset.exIdx);
+            const chosen = exercisesData[state.activeSession][state.activeExerciseIndex];
+            state.selectedBandKey = chosen.defaultBand;
+            renderExerciseStudio();
+          });
+        });
+      }
+
+      renderBandSelector();
+      renderExerciseDetailCard();
+      populateGifDropdown(document.getElementById("gif-search-input")?.value || "");
+      updateCurrentExerciseGif();
+      syncSceneConfig();
+    }
+
+    function renderExerciseDetailCard() {
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+      const bandObj = TREX_BANDS.find(b => b.key === state.selectedBandKey) || TREX_BANDS[1];
+
+      const hudAnchor = document.getElementById("hud-anchor");
+      const hudAttach = document.getElementById("hud-attachment");
+      if (hudAnchor) hudAnchor.textContent = ex.anchorLabel;
+      if (hudAttach) hudAttach.textContent = ex.attachmentLabel;
+
+      const card = document.getElementById("exercise-detail-card");
+      if (!card) return;
+
+      card.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+          <div>
+            <h3 style="font-size:20px; font-weight:700; color:var(--ink);">${ex.name}</h3>
+            <p style="font-size:14.5px; font-weight:700; color:var(--sky); margin-top:3px;">Zysk na rowerze: ${ex.cyclingBenefit}</p>
+          </div>
+          <span class="badge badge-test" style="font-size:13.5px; padding:5px 11px;">${ex.reps}</span>
+        </div>
+
+        <div class="detail-split">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;">
+              <div style="background:var(--bg-sub); border:1px solid var(--border); border-radius:0; padding:10px;">
+                <div class="kpi-title">Dobór gumy: Blok 3</div>
+                <div style="font-size:15px; font-weight:700; color:var(--emerald); margin-top:4px;">${ex.bandB3}</div>
+              </div>
+              <div style="background:var(--bg-sub); border:1px solid var(--border); border-radius:0; padding:10px;">
+                <div class="kpi-title">Progresja: Blok 4</div>
+                <div style="font-size:15px; font-weight:700; color:var(--purple); margin-top:4px;">${ex.bandB4}</div>
+              </div>
+            </div>
+
+            <div>
+              <h4 style="font-size:14px; font-weight:700; color:var(--amber); text-transform:uppercase;">1. Montaż zaczepu, ułożenie taśmy i chwyt</h4>
+              <ol class="steps-ol">
+                ${ex.setupSteps.map(s => `<li>${s}</li>`).join("")}
+              </ol>
+            </div>
+
+            <div>
+              <h4 style="font-size:14px; font-weight:700; color:var(--sky); text-transform:uppercase;">2. Technika wykonania ruchu krok po kroku</h4>
+              <ol class="steps-ol">
+                ${ex.executionSteps.map(s => `<li>${s}</li>`).join("")}
+              </ol>
+            </div>
+          </div>
+
+          <div class="mount-svg-card">
+            ${buildMountSVG(ex, bandObj)}
+            <div style="font-size:13.5px; color:var(--text-soft); line-height:1.45;">
+              <strong class="text-amber">Kluczowy detal montażu:</strong> ${ex.mountNote}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================================================
+    // 7. ANATOMICZNY SYMULATOR 3D (THREE.JS – 18 STAWÓW, ZACZEP DRZWIOWY, CHWYTY)
+    // ==========================================================================
+    let rig = null;
+    let fallbackCanvas2D = null;
+
+    function initVisualizer3D() {
+      const container = document.getElementById("three-canvas-container");
+      if (!container) return;
+
+      if (typeof THREE !== "undefined") {
+        try {
+          const width = container.clientWidth || 540;
+          const height = container.clientHeight || 340;
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          container.appendChild(renderer.domElement);
+
+          // Oświetlenie 3-punktowe dla wyraźnego rysunku sylwetki
+          scene.add(new THREE.HemisphereLight(0xf5efe2, 0x25262a, 0.9));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+          keyLight.position.set(3.5, 5.5, 4.0);
+          scene.add(keyLight);
+          const rimLight = new THREE.DirectionalLight(0xff7a45, 0.6);
+          rimLight.position.set(-3.5, 3.0, -2.5);
+          scene.add(rimLight);
+
+          // Podłoga + Mata
+          scene.add(new THREE.GridHelper(5.6, 14, 0x4a4b51, 0x2a2b30));
+          const matMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.022, 2.35),
+            new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.85 })
+          );
+          matMesh.position.set(0, 0.011, 0.35);
+          scene.add(matMesh);
+
+          // Drzwi + Ościeżnica + Klamka + Zaczep Drzwiowy Trex
+          const doorGroup = new THREE.Group();
+          doorGroup.position.set(0, 0, -1.25);
+
+          const frameMat = new THREE.MeshStandardMaterial({ color: 0x8a8b91, roughness: 0.5 });
+          const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0x3d3e43, roughness: 0.55 });
+          const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+          const darkStrapMat = new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.8 });
+          const stopperMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.4 });
+
+          const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.02, 2.12, 0.06), doorLeafMat);
+          doorLeaf.position.set(0, 1.09, 0);
+          const doorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.05), metalMat);
+          doorHandle.position.set(-0.40, 1.04, 0.055);
+          const postL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.22, 0.12), frameMat);
+          postL.position.set(-0.55, 1.11, 0);
+          const postR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.22, 0.12), frameMat);
+          postR.position.set(0.55, 1.11, 0);
+          const postTop = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.12), frameMat);
+          postTop.position.set(0, 2.19, 0);
+          doorGroup.add(doorLeaf, doorHandle, postL, postR, postTop);
+
+          const doorAnchor = new THREE.Group();
+          const foamStopper = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.14, 16), stopperMat);
+          foamStopper.rotation.z = Math.PI / 2;
+          foamStopper.position.set(0, 0, -0.065);
+          const nylonWeb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.015, 0.18), darkStrapMat);
+          nylonWeb.position.set(0, 0, 0.02);
+          const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.006, 10, 18), metalMat);
+          dRing.position.set(0, 0, 0.115);
+          const doorClipNode = new THREE.Object3D();
+          doorClipNode.position.set(0, 0, 0.13);
+          doorAnchor.add(foamStopper, nylonWeb, dRing, doorClipNode);
+          doorGroup.add(doorAnchor);
+          scene.add(doorGroup);
+
+          // Ławka pod tylną stopę w przysiadzie bułgarskim
+          const benchGroup = new THREE.Group();
+          const benchPad = new THREE.Mesh(
+            new THREE.BoxGeometry(0.56, 0.08, 0.34),
+            new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.6 })
+          );
+          benchPad.position.set(0, 0.42, 0.86);
+          const bLegGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.40, 10);
+          [[-0.22, 0.74], [0.22, 0.74], [-0.22, 0.98], [0.22, 0.98]].forEach(([bx, bz]) => {
+            const bl = new THREE.Mesh(bLegGeo, frameMat);
+            bl.position.set(bx, 0.20, bz);
+            benchGroup.add(bl);
+          });
+          benchGroup.add(benchPad);
+          scene.add(benchGroup);
+
+          // Realistyczna sylwetka ludzka (18 stawów + detale mięśniowe)
+          const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0a986, roughness: 0.55 });
+          const jerseyMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.45 });
+          const shortsMat = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.65 });
+          const hairMat = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.8 });
+          const shoeMat = new THREE.MeshStandardMaterial({ color: 0xcfc9bb, roughness: 0.5 });
+          const soleMat = new THREE.MeshStandardMaterial({ color: 0xefebe2, roughness: 0.4 });
+          const gripFoamMat = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.9 });
+
+          const athlete = new THREE.Group();
+          scene.add(athlete);
+
+          const pelvis = new THREE.Group();
+          athlete.add(pelvis);
+
+          const hipBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.14, 0.15, 18), shortsMat);
+          hipBlock.scale.set(1.12, 1, 0.82);
+          pelvis.add(hipBlock);
+
+          const gluteGeo = new THREE.SphereGeometry(0.088, 16, 14);
+          [-0.075, 0.075].forEach(gx => {
+            const gl = new THREE.Mesh(gluteGeo, shortsMat);
+            gl.scale.set(0.95, 1.05, 0.95);
+            gl.position.set(gx, -0.02, -0.045);
+            pelvis.add(gl);
+          });
+
+          const spine = new THREE.Group();
+          spine.position.set(0, 0.06, 0);
+          pelvis.add(spine);
+
+          const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.132, 0.22, 18), jerseyMat);
+          waist.scale.set(1.08, 1, 0.78);
+          waist.position.set(0, 0.11, 0);
+          const ribcage = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.152, 0.27, 20), jerseyMat);
+          ribcage.scale.set(1.14, 1, 0.80);
+          ribcage.position.set(0, 0.34, 0);
+          spine.add(waist, ribcage);
+
+          const pecGeo = new THREE.SphereGeometry(0.085, 14, 12);
+          [-0.075, 0.075].forEach(px => {
+            const pec = new THREE.Mesh(pecGeo, jerseyMat);
+            pec.scale.set(1.05, 0.85, 0.65);
+            pec.position.set(px, 0.37, 0.095);
+            spine.add(pec);
+          });
+
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.10, 14), skinMat);
+          neck.position.set(0, 0.51, 0.01);
+          spine.add(neck);
+
+          const headGroup = new THREE.Group();
+          headGroup.position.set(0, 0.62, 0.015);
+          const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.102, 20, 18), skinMat);
+          cranium.scale.set(0.92, 1.12, 1.02);
+          const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+          hairCap.scale.set(0.93, 1.12, 1.04);
+          hairCap.rotation.x = -0.22;
+          const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.042, 8), skinMat);
+          nose.rotation.x = Math.PI / 2;
+          nose.position.set(0, -0.01, 0.105);
+          headGroup.add(cranium, hairCap, nose);
+          spine.add(headGroup);
+
+          const armpitL = new THREE.Object3D();
+          armpitL.position.set(-0.21, 0.33, -0.02);
+          const armpitR = new THREE.Object3D();
+          armpitR.position.set(0.21, 0.33, -0.02);
+          spine.add(armpitL, armpitR);
+
+          function buildArm(sideSign) {
+            const shoulder = new THREE.Group();
+            shoulder.position.set(sideSign * 0.215, 0.43, 0);
+
+            const deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.064, 16, 14), jerseyMat);
+            deltoid.scale.set(0.95, 1.08, 0.95);
+            const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.040, 0.27, 14), skinMat);
+            upperArm.position.set(0, -0.135, 0);
+            shoulder.add(deltoid, upperArm);
+
+            const elbow = new THREE.Group();
+            elbow.position.set(0, -0.27, 0);
+            const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.040, 12, 12), skinMat);
+            const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.030, 0.25, 14), skinMat);
+            forearm.position.set(0, -0.125, 0);
+            elbow.add(elbowJoint, forearm);
+
+            const wrist = new THREE.Group();
+            wrist.position.set(0, -0.255, 0);
+            const fist = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), skinMat);
+            fist.scale.set(0.88, 1.05, 1.15);
+            wrist.add(fist);
+
+            const handleGroup = new THREE.Group();
+            const foamGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.125, 12), gripFoamMat);
+            foamGrip.rotation.z = Math.PI / 2;
+            const strapA = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6), darkStrapMat);
+            strapA.position.set(-0.03, -0.035, 0.03);
+            strapA.rotation.z = -0.5;
+            const strapB = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6), darkStrapMat);
+            strapB.position.set(0.03, -0.035, 0.03);
+            strapB.rotation.z = 0.5;
+            const carabiner = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 8, 14), metalMat);
+            carabiner.position.set(0, -0.065, 0.045);
+            const clipNode = new THREE.Object3D();
+            clipNode.position.set(0, -0.07, 0.05);
+
+            handleGroup.add(foamGrip, strapA, strapB, carabiner, clipNode);
+            wrist.add(handleGroup);
+            elbow.add(wrist);
+            shoulder.add(elbow);
+            spine.add(shoulder);
+
+            return { shoulder, elbow, wrist, handleGroup, clipNode };
+          }
+
+          const armL = buildArm(-1);
+          const armR = buildArm(1);
+
+          function buildLeg(sideSign) {
+            const hip = new THREE.Group();
+            hip.position.set(sideSign * 0.105, -0.04, 0);
+
+            const thighUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.064, 0.19, 16), shortsMat);
+            thighUpper.position.set(0, -0.095, 0);
+            const thighLower = new THREE.Mesh(new THREE.CylinderGeometry(0.063, 0.051, 0.22, 16), skinMat);
+            thighLower.position.set(0, -0.295, 0);
+            hip.add(thighUpper, thighLower);
+
+            const knee = new THREE.Group();
+            knee.position.set(0, -0.41, 0);
+            const kneecap = new THREE.Mesh(new THREE.SphereGeometry(0.051, 14, 12), skinMat);
+            const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.034, 0.39, 16), skinMat);
+            calf.position.set(0, -0.195, 0);
+            const gastroc = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), skinMat);
+            gastroc.scale.set(0.88, 1.55, 0.95);
+            gastroc.position.set(0, -0.12, -0.015);
+            knee.add(kneecap, calf, gastroc);
+
+            const ankle = new THREE.Group();
+            ankle.position.set(0, -0.395, 0);
+
+            const cuffGroup = new THREE.Group();
+            cuffGroup.position.set(0, 0.045, 0);
+            const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.040, 0.055, 16), gripFoamMat);
+            const cuffTrim = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.005, 8, 18), stopperMat);
+            cuffTrim.rotation.x = Math.PI / 2;
+            const cuffDRing = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 8, 14), metalMat);
+            cuffDRing.position.set(0, 0, 0.048);
+            const cuffFrontNode = new THREE.Object3D();
+            cuffFrontNode.position.set(0, 0, 0.055);
+            const cuffBackNode = new THREE.Object3D();
+            cuffBackNode.position.set(0, 0, -0.055);
+            cuffGroup.add(cuffBand, cuffTrim, cuffDRing, cuffFrontNode, cuffBackNode);
+            ankle.add(cuffGroup);
+
+            const footGroup = new THREE.Group();
+            const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.062, 0.21), shoeMat);
+            shoeUpper.position.set(0, -0.032, 0.055);
+            const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.022, 0.225), soleMat);
+            shoeSole.position.set(0, -0.068, 0.055);
+            const soleLeftNode = new THREE.Object3D();
+            soleLeftNode.position.set(-0.052, -0.072, 0.045);
+            const soleRightNode = new THREE.Object3D();
+            soleRightNode.position.set(0.052, -0.072, 0.045);
+            footGroup.add(shoeUpper, shoeSole, soleLeftNode, soleRightNode);
+
+            ankle.add(footGroup);
+            knee.add(ankle);
+            hip.add(knee);
+            pelvis.add(hip);
+
+            return { hip, knee, ankle, cuffGroup, cuffDRing, cuffFrontNode, cuffBackNode, soleLeftNode, soleRightNode };
+          }
+
+          const legL = buildLeg(-1);
+          const legR = buildLeg(1);
+
+          const bandMaterial = new THREE.MeshStandardMaterial({
+            color: 0xef4444,
+            emissive: 0xef4444,
+            emissiveIntensity: 0.22,
+            roughness: 0.35
+          });
+          const strandA = new THREE.Mesh(new THREE.BufferGeometry(), bandMaterial);
+          const strandB = new THREE.Mesh(new THREE.BufferGeometry(), bandMaterial);
+          const underFootPad = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.032), bandMaterial);
+          scene.add(strandA, strandB, underFootPad);
+
+          // Obsługa obracania kamery (mousedown, mouseup, mousemove + touch + wheel)
+          const orbit = {
+            theta: 0.68,
+            phi: 1.18,
+            radius: 3.75,
+            target: new THREE.Vector3(0, 0.86, -0.14),
+            dragging: false,
+            lastX: 0,
+            lastY: 0
+          };
+
+          function updateCamera() {
+            camera.position.x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+            camera.position.y = Math.max(0.22, orbit.target.y + orbit.radius * Math.cos(orbit.phi));
+            camera.position.z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+            camera.lookAt(orbit.target);
+          }
+          updateCamera();
+
+          container.addEventListener("mousedown", e => {
+            orbit.dragging = true;
+            orbit.lastX = e.clientX;
+            orbit.lastY = e.clientY;
+          });
+          window.addEventListener("mouseup", () => { orbit.dragging = false; });
+          window.addEventListener("mousemove", e => {
+            if (!orbit.dragging) return;
+            const dx = e.clientX - orbit.lastX;
+            const dy = e.clientY - orbit.lastY;
+            orbit.lastX = e.clientX;
+            orbit.lastY = e.clientY;
+            orbit.theta -= dx * 0.009;
+            orbit.phi = Math.max(0.32, Math.min(1.48, orbit.phi - dy * 0.009));
+            updateCamera();
+          });
+
+          container.addEventListener("touchstart", e => {
+            if (e.touches.length === 1) {
+              orbit.dragging = true;
+              orbit.lastX = e.touches[0].clientX;
+              orbit.lastY = e.touches[0].clientY;
+            }
+          }, { passive: true });
+          window.addEventListener("touchend", () => { orbit.dragging = false; });
+          window.addEventListener("touchmove", e => {
+            if (!orbit.dragging || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - orbit.lastX;
+            const dy = e.touches[0].clientY - orbit.lastY;
+            orbit.lastX = e.touches[0].clientX;
+            orbit.lastY = e.touches[0].clientY;
+            orbit.theta -= dx * 0.009;
+            orbit.phi = Math.max(0.32, Math.min(1.48, orbit.phi - dy * 0.009));
+            updateCamera();
+          }, { passive: true });
+
+          container.addEventListener("wheel", e => {
+            e.preventDefault();
+            orbit.radius = Math.max(1.75, Math.min(6.0, orbit.radius + e.deltaY * 0.002));
+            updateCamera();
+          }, { passive: false });
+
+          function resizeRenderer() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w > 20 && h > 20) {
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            }
+          }
+
+          if (typeof ResizeObserver !== "undefined") {
+            new ResizeObserver(resizeRenderer).observe(container);
+          }
+          window.addEventListener("resize", resizeRenderer);
+
+          rig = {
+            scene, camera, renderer, resizeRenderer, orbit, updateCamera,
+            doorAnchor, doorClipNode, benchGroup,
+            pelvis, spine, headGroup, armpitL, armpitR,
+            armL, armR, legL, legR,
+            bandMaterial, strandA, strandB, underFootPad
+          };
+        } catch (err) {
+          initFallbackCanvas2D(container);
+        }
+      } else {
+        initFallbackCanvas2D(container);
+      }
+    }
+
+    function initFallbackCanvas2D(container) {
+      const c = document.createElement("canvas");
+      c.style.width = "100%";
+      c.style.height = "100%";
+      container.appendChild(c);
+      fallbackCanvas2D = { canvas: c, ctx: c.getContext("2d") };
+    }
+
+    function syncSceneConfig() {
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+      const bandObj = TREX_BANDS.find(b => b.key === state.selectedBandKey) || TREX_BANDS[1];
+      if (!rig) return;
+
+      rig.bandMaterial.color.setHex(bandObj.hex);
+      rig.bandMaterial.emissive.setHex(bandObj.hex);
+
+      rig.benchGroup.visible = (ex.id === "bulgarian");
+      rig.underFootPad.visible = (ex.id === "bulgarian");
+
+      rig.doorAnchor.visible = (ex.anchorType !== "foot_arch");
+      if (ex.anchorType === "door_bottom") {
+        rig.doorAnchor.position.set(0, 0.08, 0);
+      } else if (ex.anchorType === "door_mid_side") {
+        rig.doorAnchor.position.set(-0.46, 1.18, 0);
+      } else if (ex.anchorType === "door_mid_navel") {
+        rig.doorAnchor.position.set(-0.46, 1.00, 0);
+      } else if (ex.anchorType === "door_mid_shoulder") {
+        rig.doorAnchor.position.set(-0.46, 1.34, 0);
+      } else if (ex.anchorType === "door_top") {
+        rig.doorAnchor.position.set(0, 2.16, 0);
+      }
+
+      const usesHandles = ["bulgarian", "pallof", "row", "chestpress", "skier"].includes(ex.id);
+      rig.armL.handleGroup.visible = usesHandles && ex.id !== "pallof";
+      rig.armR.handleGroup.visible = usesHandles;
+
+      rig.legL.cuffGroup.visible = (ex.id === "hamstring" || ex.id === "hipflexor");
+      rig.legR.cuffGroup.visible = (ex.id === "hamstring" || ex.id === "kickback");
+
+      if (ex.id === "hamstring") {
+        rig.legL.cuffDRing.position.set(0, 0, -0.048);
+        rig.legR.cuffDRing.position.set(0, 0, -0.048);
+      } else {
+        rig.legL.cuffDRing.position.set(0, 0, 0.048);
+        rig.legR.cuffDRing.position.set(0, 0, 0.048);
+      }
+
+      if (state.camView === "anchor") {
+        setCameraPreset("anchor");
+      }
+    }
+
+    function setCameraPreset(preset) {
+      state.camView = preset;
+      document.querySelectorAll(".cam-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cam === preset);
+      });
+      if (!rig) return;
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+
+      rig.orbit.target.set(0, 0.82, -0.12);
+      if (preset === "iso") {
+        rig.orbit.theta = 0.72; rig.orbit.phi = 1.15; rig.orbit.radius = 3.75;
+      } else if (preset === "side") {
+        rig.orbit.theta = 1.56; rig.orbit.phi = 1.24; rig.orbit.radius = 3.65;
+      } else if (preset === "front") {
+        rig.orbit.theta = 0.04; rig.orbit.phi = 1.20; rig.orbit.radius = 3.65;
+      } else if (preset === "anchor") {
+        if (ex.id === "bulgarian") {
+          rig.orbit.target.set(-0.08, 0.28, 0.12);
+          rig.orbit.theta = 0.65; rig.orbit.phi = 1.22; rig.orbit.radius = 1.95;
+        } else if (ex.anchorType === "door_bottom") {
+          rig.orbit.target.set(0, 0.25, -0.65);
+          rig.orbit.theta = 0.78; rig.orbit.phi = 1.22; rig.orbit.radius = 2.15;
+        } else if (ex.anchorType === "door_top") {
+          rig.orbit.target.set(0, 1.65, -0.65);
+          rig.orbit.theta = 0.65; rig.orbit.phi = 1.12; rig.orbit.radius = 2.25;
+        } else {
+          rig.orbit.target.set(-0.15, 1.15, -0.55);
+          rig.orbit.theta = 0.62; rig.orbit.phi = 1.18; rig.orbit.radius = 2.10;
+        }
+      }
+      rig.updateCamera();
+    }
+
+    function updateTubeMesh(mesh, points, radius) {
+      if (mesh.geometry) mesh.geometry.dispose();
+      const curve = new THREE.CatmullRomCurve3(points);
+      mesh.geometry = new THREE.TubeGeometry(curve, 18, radius, 10, false);
+    }
+
+    function updateKinematicsAndBands(t) {
+      const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+      const bandObj = TREX_BANDS.find(b => b.key === state.selectedBandKey) || TREX_BANDS[1];
+
+      const tensionPct = Math.round(25 + t * 75);
+      const hudTension = document.getElementById("hud-tension");
+      if (hudTension) hudTension.textContent = `${bandObj.name} (${tensionPct}%)`;
+
+      const badge3D = document.getElementById("phase-badge-3d");
+      if (badge3D) {
+        if (t < 0.18) badge3D.textContent = "Faza: Pozycja wyjściowa";
+        else if (t > 0.84) badge3D.textContent = "Faza: Szczyt napięcia (100%)";
+        else badge3D.textContent = `Faza ruchu: ${Math.round(t * 100)}%`;
+      }
+
+      if (!rig) {
+        if (fallbackCanvas2D) renderCanvas2DFallback(ex, bandObj, t);
+        return;
+      }
+
+      const { pelvis, spine, headGroup, armL, armR, legL, legR } = rig;
+
+      pelvis.rotation.order = "XYZ";
+      pelvis.position.set(0, 0.89, 0.25);
+      pelvis.rotation.set(0, 0, 0);
+      spine.rotation.set(0, 0, 0);
+      headGroup.rotation.set(0, 0, 0);
+
+      [armL, armR].forEach(a => {
+        a.shoulder.rotation.set(0, 0, 0);
+        a.elbow.rotation.set(0, 0, 0);
+        a.wrist.rotation.set(0, 0, 0);
+        a.handleGroup.rotation.set(0, 0, 0);
+      });
+      [legL, legR].forEach(l => {
+        l.hip.rotation.set(0, 0, 0);
+        l.knee.rotation.set(0, 0, 0);
+        l.ankle.rotation.set(0, 0, 0);
+      });
+
+      if (ex.id === "bulgarian") {
+        pelvis.rotation.y = Math.PI;
+        const drop = (1 - t) * 0.26;
+        pelvis.position.set(0, 0.87 - drop, 0.34);
+        spine.rotation.x = 0.22 - t * 0.08;
+        headGroup.rotation.x = -0.14;
+
+        const frontHipFlex = -0.42 - (1 - t) * 0.68;
+        const frontKneeFlex = 0.42 + (1 - t) * 0.82;
+        legL.hip.rotation.x = frontHipFlex;
+        legL.knee.rotation.x = frontKneeFlex;
+        legL.ankle.rotation.x = -(spine.rotation.x + frontHipFlex + frontKneeFlex) * 0.45;
+
+        legR.hip.rotation.x = 0.36 + (1 - t) * 0.22;
+        legR.knee.rotation.x = 0.88 + (1 - t) * 0.52;
+        legR.ankle.rotation.x = 0.45;
+
+        armL.shoulder.rotation.set(-0.35, 0, -0.14);
+        armL.elbow.rotation.set(-2.05, 0, 0);
+        armR.shoulder.rotation.set(-0.35, 0, 0.14);
+        armR.elbow.rotation.set(-2.05, 0, 0);
+
+      } else if (ex.id === "hamstring") {
+        pelvis.position.set(0, 0.14, 0.28);
+        pelvis.rotation.set(Math.PI / 2, 0, 0);
+        spine.rotation.x = -0.08;
+        headGroup.rotation.x = -0.12;
+
+        armL.shoulder.rotation.set(-2.55, 0, -0.35);
+        armL.elbow.rotation.set(-1.35, 0, 0.55);
+        armR.shoulder.rotation.set(-2.55, 0, 0.35);
+        armR.elbow.rotation.set(-1.35, 0, -0.55);
+
+        const curl = 0.12 + t * 1.62;
+        legL.knee.rotation.x = curl;
+        legR.knee.rotation.x = curl;
+        legL.ankle.rotation.x = 0.2;
+        legR.ankle.rotation.x = 0.2;
+
+      } else if (ex.id === "pallof") {
+        pelvis.position.set(-0.05, 0.84, 0.12);
+        pelvis.rotation.y = Math.PI / 2;
+        spine.rotation.x = 0.08;
+
+        legL.hip.rotation.set(-0.26, 0, -0.12); legL.knee.rotation.x = 0.44; legL.ankle.rotation.x = -0.18;
+        legR.hip.rotation.set(-0.26, 0, 0.12);  legR.knee.rotation.x = 0.44; legR.ankle.rotation.x = -0.18;
+
+        const shFlex = -0.55 - t * 0.92;
+        const elbFlex = -1.65 + t * 1.48;
+        const add = 0.38 - t * 0.12;
+        armL.shoulder.rotation.set(shFlex, -add, 0);
+        armL.elbow.rotation.set(elbFlex, 0, 0);
+        armR.shoulder.rotation.set(shFlex, add, 0);
+        armR.elbow.rotation.set(elbFlex, 0, 0);
+        armR.handleGroup.rotation.z = Math.PI / 2;
+
+      } else if (ex.id === "hipflexor") {
+        pelvis.rotation.order = "YXZ";
+        pelvis.rotation.set(-Math.PI / 2, Math.PI, 0);
+        pelvis.position.set(0, 0.13, 0.32);
+        headGroup.rotation.x = 0.18;
+
+        armL.shoulder.rotation.set(0.08, 0, -0.18); armL.elbow.rotation.set(-0.15, 0, 0);
+        armR.shoulder.rotation.set(0.08, 0, 0.18);  armR.elbow.rotation.set(-0.15, 0, 0);
+
+        const pull = t * 1.68;
+        legL.hip.rotation.x = -0.12 - pull;
+        legL.knee.rotation.x = 0.10 + pull * 1.12;
+        legR.hip.rotation.x = -0.14;
+        legR.knee.rotation.x = 0.06;
+
+      } else if (ex.id === "kickback") {
+        pelvis.rotation.set(0, Math.PI, 0);
+        pelvis.position.set(0, 0.88, -0.45);
+        spine.rotation.x = 0.36;
+        headGroup.rotation.x = -0.20;
+
+        armL.shoulder.rotation.set(-1.35, 0, -0.12); armL.elbow.rotation.set(-0.35, 0, 0);
+        armR.shoulder.rotation.set(-1.35, 0, 0.12);  armR.elbow.rotation.set(-0.35, 0, 0);
+
+        legL.hip.rotation.x = -0.15; legL.knee.rotation.x = 0.22;
+        legR.hip.rotation.x = -0.10 + t * 0.82;
+        legR.knee.rotation.x = 0.14;
+        legR.ankle.rotation.x = 0.25;
+
+      } else if (ex.id === "row") {
+        pelvis.rotation.set(0, Math.PI, 0);
+        pelvis.position.set(-0.22, 0.86, 0.18);
+        spine.rotation.x = 0.16;
+
+        legL.hip.rotation.set(-0.22, 0, -0.08); legL.knee.rotation.x = 0.38; legL.ankle.rotation.x = -0.16;
+        legR.hip.rotation.set(-0.22, 0, 0.08);  legR.knee.rotation.x = 0.38; legR.ankle.rotation.x = -0.16;
+
+        const shRow = -1.42 + t * 1.65;
+        const elbRow = -0.18 - t * 1.45;
+        armL.shoulder.rotation.set(shRow, 0, -0.08); armL.elbow.rotation.set(elbRow, 0, 0);
+        armR.shoulder.rotation.set(shRow, 0, 0.08);  armR.elbow.rotation.set(elbRow, 0, 0);
+
+      } else if (ex.id === "chestpress") {
+        pelvis.rotation.set(0, 0, 0);
+        pelvis.position.set(-0.22, 0.85, -0.05);
+        spine.rotation.x = 0.20;
+
+        legL.hip.rotation.x = -0.48; legL.knee.rotation.x = 0.56; legL.ankle.rotation.x = -0.12;
+        legR.hip.rotation.x = 0.34;  legR.knee.rotation.x = 0.22; legR.ankle.rotation.x = 0.25;
+
+        const shPress = 0.25 - t * 1.68;
+        const elbPress = -1.85 + t * 1.68;
+        const spread = 0.52 - t * 0.38;
+        armL.shoulder.rotation.set(shPress, -spread, -0.28 + t * 0.20); armL.elbow.rotation.set(elbPress, 0, 0);
+        armR.shoulder.rotation.set(shPress, spread, 0.28 - t * 0.20);  armR.elbow.rotation.set(elbPress, 0, 0);
+
+      } else if (ex.id === "skier") {
+        pelvis.rotation.set(0, Math.PI, 0);
+        pelvis.position.set(0, 0.84, 0.22);
+        spine.rotation.x = 0.52;
+        headGroup.rotation.x = -0.28;
+
+        legL.hip.rotation.set(-0.28, 0, -0.08); legL.knee.rotation.x = 0.42; legL.ankle.rotation.x = -0.14;
+        legR.hip.rotation.set(-0.28, 0, 0.08);  legR.knee.rotation.x = 0.42; legR.ankle.rotation.x = -0.14;
+
+        const shSki = -2.25 + t * 2.55;
+        armL.shoulder.rotation.set(shSki, 0, -0.10); armL.elbow.rotation.set(-0.22, 0, 0);
+        armR.shoulder.rotation.set(shSki, 0, 0.10);  armR.elbow.rotation.set(-0.22, 0, 0);
+      }
+
+      rig.scene.updateMatrixWorld(true);
+
+      const vAnchor = new THREE.Vector3();
+      rig.doorClipNode.getWorldPosition(vAnchor);
+      const vGripL = new THREE.Vector3();
+      const vGripR = new THREE.Vector3();
+      rig.armL.clipNode.getWorldPosition(vGripL);
+      rig.armR.clipNode.getWorldPosition(vGripR);
+
+      const bandRadius = Math.max(0.0065, 0.0115 - t * 0.0038);
+      const sag = (1 - t) * 0.05;
+      const midPoint = (a, b, dropY) => new THREE.Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - dropY, (a.z + b.z) * 0.5);
+
+      if (ex.id === "bulgarian") {
+        const vSoleA = new THREE.Vector3();
+        const vSoleB = new THREE.Vector3();
+        rig.legL.soleLeftNode.getWorldPosition(vSoleA);
+        rig.legL.soleRightNode.getWorldPosition(vSoleB);
+        rig.underFootPad.position.copy(vSoleA).add(vSoleB).multiplyScalar(0.5);
+        rig.underFootPad.position.y = Math.max(0.015, rig.underFootPad.position.y);
+
+        const dDirect = vSoleA.distanceTo(vGripL) + vSoleB.distanceTo(vGripR);
+        const dCross  = vSoleA.distanceTo(vGripR) + vSoleB.distanceTo(vGripL);
+        const startL = dDirect <= dCross ? vSoleA : vSoleB;
+        const startR = dDirect <= dCross ? vSoleB : vSoleA;
+
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [startL, midPoint(startL, vGripL, sag * 0.3), vGripL], bandRadius);
+        updateTubeMesh(rig.strandB, [startR, midPoint(startR, vGripR, sag * 0.3), vGripR], bandRadius);
+
+      } else if (ex.id === "hamstring") {
+        const vCuffL = new THREE.Vector3();
+        const vCuffR = new THREE.Vector3();
+        rig.legL.cuffBackNode.getWorldPosition(vCuffL);
+        rig.legR.cuffBackNode.getWorldPosition(vCuffR);
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor, midPoint(vAnchor, vCuffL, sag * 0.4), vCuffL], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor, midPoint(vAnchor, vCuffR, sag * 0.4), vCuffR], bandRadius);
+
+      } else if (ex.id === "pallof") {
+        const vHands = vGripL.clone().add(vGripR).multiplyScalar(0.5);
+        const upOff = new THREE.Vector3(0, 0.014, 0);
+        const dnOff = new THREE.Vector3(0, -0.014, 0);
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor.clone().add(upOff), midPoint(vAnchor, vHands, sag), vHands.clone().add(upOff)], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor.clone().add(dnOff), midPoint(vAnchor, vHands, sag), vHands.clone().add(dnOff)], bandRadius);
+
+      } else if (ex.id === "hipflexor") {
+        const vCuffL = new THREE.Vector3();
+        rig.legL.cuffFrontNode.getWorldPosition(vCuffL);
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor.clone().add(new THREE.Vector3(-0.012, 0, 0)), midPoint(vAnchor, vCuffL, sag * 0.3), vCuffL], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor.clone().add(new THREE.Vector3(0.012, 0, 0)), midPoint(vAnchor, vCuffL, sag * 0.3), vCuffL], bandRadius);
+
+      } else if (ex.id === "kickback") {
+        const vCuffR = new THREE.Vector3();
+        rig.legR.cuffFrontNode.getWorldPosition(vCuffR);
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor.clone().add(new THREE.Vector3(-0.012, 0, 0)), midPoint(vAnchor, vCuffR, sag * 0.3), vCuffR], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor.clone().add(new THREE.Vector3(0.012, 0, 0)), midPoint(vAnchor, vCuffR, sag * 0.3), vCuffR], bandRadius);
+
+      } else if (ex.id === "chestpress") {
+        const vPitL = new THREE.Vector3();
+        const vPitR = new THREE.Vector3();
+        rig.armpitL.getWorldPosition(vPitL);
+        rig.armpitR.getWorldPosition(vPitR);
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor, vPitL, vGripL], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor, vPitR, vGripR], bandRadius);
+
+      } else {
+        rig.strandB.visible = true;
+        updateTubeMesh(rig.strandA, [vAnchor, midPoint(vAnchor, vGripL, sag), vGripL], bandRadius);
+        updateTubeMesh(rig.strandB, [vAnchor, midPoint(vAnchor, vGripR, sag), vGripR], bandRadius);
+      }
+
+      rig.renderer.render(rig.scene, rig.camera);
+    }
+
+    function renderCanvas2DFallback(ex, bandObj, t) {
+      const { canvas, ctx } = fallbackCanvas2D;
+      const w = canvas.width = canvas.clientWidth || 500;
+      const h = canvas.height = canvas.clientHeight || 340;
+      ctx.clearRect(0, 0, w, h);
+      const floorY = h - 42;
+      ctx.strokeStyle = "#55565c";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(24, floorY); ctx.lineTo(w - 24, floorY); ctx.stroke();
+
+      let ax = 64, ay = floorY - 8;
+      if (ex.anchorType === "door_top") ay = 50;
+      else if (ex.anchorType.includes("mid")) ay = floorY - 120;
+      else if (ex.anchorType === "foot_arch") { ax = w * 0.45; ay = floorY - 4; }
+
+      const hx = w * 0.56 + t * 35;
+      const hy = floorY - 115;
+
+      ctx.strokeStyle = bandObj.key === "black" ? "#9a9ba1" : bandObj.css;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(hx, hy); ctx.stroke();
+
+      ctx.fillStyle = "#ff5a1f";
+      ctx.beginPath(); ctx.arc(ax, ay, 6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "#ff5a1f";
+      ctx.fillRect(w * 0.52 - 12, floorY - 140, 24, 65);
+      ctx.fillStyle = "#e0a986";
+      ctx.beginPath(); ctx.arc(w * 0.52, floorY - 158, 13, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Pętla animacji uruchamiana po załadowaniu okna (window.onload)
+    let prevTimestamp = performance.now();
+    let animClock = 0;
+
+    function animateLoop(now) {
+      const dt = Math.min(0.05, (now - prevTimestamp) / 1000);
+      prevTimestamp = now;
+
+      if (state.isPlaying) {
+        const speed = state.slowMo ? 0.68 : 1.65;
+        animClock += dt * speed;
+        state.phase = (Math.sin(animClock - Math.PI / 2) + 1) * 0.5;
+        const slider = document.getElementById("phase-slider");
+        if (slider) slider.value = Math.round(state.phase * 100);
+      }
+
+      const studioPanel = document.getElementById("tab-studio3d");
+      if (studioPanel && studioPanel.classList.contains("active") && state.vizMode !== "gif") {
+        updateKinematicsAndBands(state.phase);
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // ==========================================================================
+    // 8. ZAKŁADKA 3 i 4: PRZEWODNIK PO GUMACH ORAZ STREFY MOCY Z1-Z5
+    // ==========================================================================
+    function renderBandGuide() {
+      const el = document.getElementById("band-guide-content");
+      if (!el) return;
+      el.innerHTML = `
+        <div class="card">
+          <h2 class="section-title">Zestaw 5 Ekspanderów Gumowych Trex &ndash; Tabela Oporów (4,5 kg &ndash; 22,5 kg)</h2>
+          <p class="section-subtitle">Metalowe karabińczyki na końcach każdej gumy pozwalają wpinać pojedynczą taśmę lub łączyć dwie gumy równolegle dla wyższego oporu w Bloku 4.</p>
+
+          <div class="bands-5-grid">
+            <div class="band-info-card" style="border-top:8px solid #e3bf3f;">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--ink);"><span>1. ŻÓŁTA</span><span>4,5 kg</span></div>
+              <p style="font-size:13.5px; color:var(--text-soft); margin-top:8px;">Rozgrzewka barków, pierwsze serie uginania podudzi leżąc oraz sesja mobilizacji w Tygodniu 16.</p>
+            </div>
+            <div class="band-info-card" style="border-top:8px solid #c8402f;">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--ink);"><span>2. CZERWONA</span><span>7,0 kg</span></div>
+              <p style="font-size:13.5px; color:var(--text-soft); margin-top:8px;">Startowa guma w Bloku 3 do zginaczy bioder, kickbacków na pośladek i nauki techniki Pallofa.</p>
+            </div>
+            <div class="band-info-card" style="border-top:8px solid #3a6aa3;">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--ink);"><span>3. NIEBIESKA</span><span>9,0 kg</span></div>
+              <p style="font-size:13.5px; color:var(--text-soft); margin-top:8px;">Podstawowy opór roboczy do wyciskania sprzed klatki, wyciskania Pallofa i przysiadu bułgarskiego.</p>
+            </div>
+            <div class="band-info-card" style="border-top:8px solid #4c8758;">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--ink);"><span>4. ZIELONA</span><span>11,0 kg</span></div>
+              <p style="font-size:13.5px; color:var(--text-soft); margin-top:8px;">Wiosłowanie oburącz, ściąganie ramion z góry (Narciarz) oraz progresja siły nóg w Bloku 4.</p>
+            </div>
+            <div class="band-info-card" style="border-top:8px solid #25262a;">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--ink);"><span>5. CZARNA</span><span>22,5 kg</span></div>
+              <p style="font-size:13.5px; color:var(--text-soft); margin-top:8px;">Najcięższa taśma do przysiadu bułgarskiego pod stopą oraz łączenia w wiosłowaniu oburącz.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col-asymmetric">
+          <div class="card">
+            <h3 class="section-title text-amber">Bezpieczny montaż zaczepu w drzwiach (4 żelazne zasady)</h3>
+            <ol class="steps-ol" style="margin-top:10px;">
+              <li><strong>Kierunek zamykania drzwi:</strong> Zawsze ćwicz po tej stronie, w którą drzwi domykają się w futrynę (ciągnąc gumę, dociskasz skrzydło drzwi do ościeżnicy). Zawsze przekręć zamek na klucz.</li>
+              <li><strong>Ochrona lateksu:</strong> W szczelinie drzwi zaciskaj wyłącznie <strong>czarny pasek nylonowy zaczepu</strong> – nigdy samą gumową rurkę.</li>
+              <li><strong>Cztery wysokości montażu:</strong> Pod dolną krawędzią (dwugłowe, zginacze bioder, kickback), na wys. pępka (wiosłowanie), na wys. mostka/barków (Pallof, wyciskanie) oraz nad górną krawędzią (Narciarz).</li>
+              <li><strong>Płynna regulacja naciągu:</strong> Odejście od drzwi o pół kroku zwiększa opór początkowy o ~20% bez przepinania karabińczyków.</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <h3 class="section-title text-emerald">Złota zasada łączenia z MyWhoosh</h3>
+            <p style="font-size:14.5px; color:var(--text-soft); margin-top:8px;">Trening ekspanderami wzmacnia stabilizację miednicy i rekrutację włókien, nie odbierając świeżości na wtorkowe VO2max.</p>
+            <div class="metrics-list" style="margin-top:12px;">
+              <div class="metric-line"><span class="k">Zapas w serii (RIR):</span><span class="v text-sky">Zostaw 2–3 powtórzenia</span></div>
+              <div class="metric-line"><span class="k">Faza ekscentryczna:</span><span class="v">3 sekundy powolnego powrotu</span></div>
+              <div class="metric-line"><span class="k">Tygodnie testowe (12 i 16):</span><span class="v">Piątek 100% wolny</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderZones() {
+      const el = document.getElementById("zones-content");
+      if (!el) return;
+      const ftp = state.ftp;
+      const w = state.weight;
+      const curWkg = (ftp / w).toFixed(2).replace(".", ",");
+      const tgtWkg = (260 / w).toFixed(2).replace(".", ",");
+      const midFtp = Math.round(ftp + (260 - ftp) * 0.52);
+
+      const zones = [
+        { code: "Z1", name: "Aktywna Regeneracja", pct: "< 55% FTP", watts: `poniżej ${Math.round(ftp * 0.55)} W`, role: "Przerwy między interwałami (ok. 110 W) oraz wtorek w Tygodniu 12." },
+        { code: "Z2", name: "Baza Tlenowa (Endurance)", pct: "56 – 75% FTP", watts: `${Math.round(ftp * 0.56)} – ${Math.round(ftp * 0.75)} W`, role: "Weekendowe długie jazdy 110–140 min budujące bazę tlenową." },
+        { code: "SS", name: "Sweet Spot", pct: "88 – 93% FTP", watts: `${Math.round(ftp * 0.88)} – ${Math.round(ftp * 0.93)} W`, role: "Czwartkowe jednostki 2×20 min w Bloku 3 podnoszące próg od dołu." },
+        { code: "Z4", name: "Próg Mleczanowy (Threshold)", pct: "95 – 105% FTP", watts: `${Math.round(ftp * 0.95)} – ${Math.round(ftp * 1.05)} W`, role: "Czwartkowe serie 3×13–15 min w Bloku 4 uczące tolerancji mocy progowej." },
+        { code: "Z5", name: "Pułap Tlenowy (VO2max)", pct: "106 – 120% FTP", watts: `${Math.round(ftp * 1.06)} – ${Math.round(ftp * 1.20)} W`, role: "Wtorkowe interwały 5×4 min (95–105 RPM) podnoszące maksymalny pobór tlenu." }
+      ];
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-header-row">
+            <div>
+              <h2 class="section-title">Twoje Strefy Mocy w MyWhoosh (FTP = ${ftp} W, Waga = ${w} kg)</h2>
+              <p class="section-subtitle">Strefy przeliczają się automatycznie po każdej zmianie FTP lub wagi w górnym pasku kalkulatora.</p>
+            </div>
+            <span class="badge badge-bike" style="font-size:14px; padding:5px 12px;">Aktualnie: ${curWkg} W/kg</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="zones-table">
+              <thead>
+                <tr>
+                  <th>Strefa</th>
+                  <th>Nazwa Strefy</th>
+                  <th>% FTP</th>
+                  <th>Zakres Watów</th>
+                  <th>Zastosowanie w Planie</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${zones.map(z => `
+                  <tr>
+                    <td><strong class="text-sky">${z.code}</strong></td>
+                    <td><strong style="color:var(--ink);">${z.name}</strong></td>
+                    <td>${z.pct}</td>
+                    <td><strong class="text-emerald">${z.watts}</strong></td>
+                    <td>${z.role}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Ścieżka Progresji Mocy: ${ftp} W &rarr; 260 W (${tgtWkg} W/kg)</h3>
+          <p class="section-subtitle" style="margin-bottom:12px;">Planowana trajektoria wzrostu FTP od startu Bloku 3 (08.12.2026) do testu finałowego (31.01.2027).</p>
+
+          <svg viewBox="0 0 760 185" width="100%" height="185" style="background:var(--paper); border:1.5px solid var(--ink);">
+            <line x1="70" y1="142" x2="700" y2="142" stroke="#cfc9bb" stroke-width="1.5"/>
+            <line x1="70" y1="92"  x2="700" y2="92"  stroke="#cfc9bb" stroke-width="1" stroke-dasharray="4 4"/>
+            <line x1="70" y1="42"  x2="700" y2="42"  stroke="#cfc9bb" stroke-width="1" stroke-dasharray="4 4"/>
+            <polyline fill="none" stroke="#ff5a1f" stroke-width="4" points="115,132 385,88 655,42"/>
+
+            <circle cx="115" cy="132" r="7" fill="#ff5a1f"/>
+            <text x="115" y="114" text-anchor="middle" fill="#16171a" font-size="14" font-weight="bold">${ftp} W (${curWkg} W/kg)</text>
+            <text x="115" y="166" text-anchor="middle" fill="#55565c" font-size="12.5">Start Bloku 3 (08.12)</text>
+
+            <circle cx="385" cy="88" r="7" fill="#16171a"/>
+            <text x="385" y="70" text-anchor="middle" fill="#a8741a" font-size="14" font-weight="bold">~${midFtp} W</text>
+            <text x="385" y="166" text-anchor="middle" fill="#55565c" font-size="12.5">Test Tydz. 12 (03.01)</text>
+
+            <circle cx="655" cy="42" r="8" fill="#ff5a1f" stroke="#16171a" stroke-width="2"/>
+            <text x="655" y="25" text-anchor="middle" fill="#2f6350" font-size="14.5" font-weight="bold">260 W (${tgtWkg} W/kg)</text>
+            <text x="655" y="166" text-anchor="middle" fill="#55565c" font-size="12.5">Finał Tydz. 16 (31.01)</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    // ==========================================================================
+    // 9. PRZEŁĄCZNIKI ZAKŁADEK, TRYBÓW WIDOKU, STOPER I START APLIKACJI
+    // ==========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+      });
+
+      if (tabName === "studio3d") {
+        requestAnimationFrame(() => {
+          if (rig) {
+            rig.resizeRenderer();
+            syncSceneConfig();
+            updateKinematicsAndBands(state.phase);
+          }
+        });
+      }
+    }
+
+    function setVizMode(mode) {
+      state.vizMode = mode;
+      document.querySelectorAll(".vizmode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.vizmode === mode);
+      });
+      const stage = document.getElementById("split-stage-container");
+      if (stage) {
+        stage.classList.remove("mode-gif-only", "mode-3d-only");
+        if (mode === "gif") stage.classList.add("mode-gif-only");
+        if (mode === "3d") stage.classList.add("mode-3d-only");
+      }
+      if (mode !== "gif" && rig) {
+        requestAnimationFrame(() => {
+          rig.resizeRenderer();
+          updateKinematicsAndBands(state.phase);
+        });
+      }
+    }
+
+    // Stoper przerw z sygnałem dźwiękowym Web Audio API
+    let timerSeconds = 30;
+    let timerInterval = null;
+
+    function playTimerBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.14;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
+      } catch (e) {}
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      const el = document.getElementById("timer-display");
+      if (el) el.textContent = `${m}:${s}`;
+    }
+
+    window.onload = function () {
+      const ftpInput = document.getElementById("ftp-input");
+      const weightInput = document.getElementById("weight-input");
+      if (ftpInput) {
+        ftpInput.value = state.ftp;
+        ftpInput.addEventListener("input", () => {
+          const val = Number(ftpInput.value);
+          if (val >= 80 && val <= 600) {
+            state.ftp = val;
+            safeStorageSet(window.localStorage, "ftp_trex_ftp_v3", val);
+            updatePowerMetrics();
+          }
+        });
+      }
+
+      if (weightInput) {
+        weightInput.value = state.weight;
+        weightInput.addEventListener("input", () => {
+          const val = Number(weightInput.value);
+          if (val >= 35 && val <= 180) {
+            state.weight = val;
+            safeStorageSet(window.localStorage, "ftp_trex_weight_v3", val);
+            updatePowerMetrics();
+          }
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".btn-session").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeSession = btn.dataset.session;
+          state.activeExerciseIndex = 0;
+          state.selectedBandKey = exercisesData[state.activeSession][0].defaultBand;
+          renderExerciseStudio();
+        });
+      });
+
+      document.querySelectorAll(".vizmode-btn").forEach(btn => {
+        btn.addEventListener("click", () => setVizMode(btn.dataset.vizmode));
+      });
+
+      document.querySelectorAll(".cam-btn").forEach(btn => {
+        btn.addEventListener("click", () => setCameraPreset(btn.dataset.cam));
+      });
+
+      const playPauseBtn = document.getElementById("play-pause-btn");
+      if (playPauseBtn) {
+        playPauseBtn.addEventListener("click", () => {
+          state.isPlaying = !state.isPlaying;
+          playPauseBtn.textContent = state.isPlaying ? "Pauza" : "Start";
+          playPauseBtn.classList.toggle("play-on", state.isPlaying);
+          playPauseBtn.classList.toggle("paused", !state.isPlaying);
+        });
+      }
+
+      const slowMoBtn = document.getElementById("slowmo-btn");
+      if (slowMoBtn) {
+        slowMoBtn.addEventListener("click", () => {
+          state.slowMo = !state.slowMo;
+          slowMoBtn.classList.toggle("active", state.slowMo);
+        });
+      }
+
+      const phaseSlider = document.getElementById("phase-slider");
+      if (phaseSlider) {
+        phaseSlider.addEventListener("input", () => {
+          state.isPlaying = false;
+          if (playPauseBtn) {
+            playPauseBtn.textContent = "Start";
+            playPauseBtn.classList.remove("play-on");
+            playPauseBtn.classList.add("paused");
+          }
+          state.phase = Number(phaseSlider.value) / 100;
+          updateKinematicsAndBands(state.phase);
+        });
+      }
+
+      // Wyszukiwarka i selektor GIF-ów z bazy ExerciseGymGifsDB
+      const gifSearchInput = document.getElementById("gif-search-input");
+      if (gifSearchInput) {
+        gifSearchInput.addEventListener("input", () => {
+          populateGifDropdown(gifSearchInput.value);
+        });
+      }
+
+      const gifSelect = document.getElementById("gif-select-dropdown");
+      if (gifSelect) {
+        gifSelect.addEventListener("change", () => {
+          if (!gifSelect.value) return;
+          const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+          state.customGifOverrides[ex.id] = gifSelect.value;
+          updateCurrentExerciseGif();
+        });
+      }
+
+      const gifResetBtn = document.getElementById("gif-auto-match-btn");
+      if (gifResetBtn) {
+        gifResetBtn.addEventListener("click", () => {
+          const ex = exercisesData[state.activeSession][state.activeExerciseIndex];
+          delete state.customGifOverrides[ex.id];
+          if (gifSearchInput) gifSearchInput.value = "";
+          populateGifDropdown("");
+          updateCurrentExerciseGif();
+        });
+      }
+
+      // Stoper przerw
+      document.querySelectorAll(".timer-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+          const toggleBtn = document.getElementById("timer-toggle");
+          if (toggleBtn) toggleBtn.textContent = "Start";
+          timerSeconds = Number(btn.dataset.timer);
+          updateTimerUI();
+        });
+      });
+
+      const timerToggle = document.getElementById("timer-toggle");
+      if (timerToggle) {
+        timerToggle.addEventListener("click", () => {
+          if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerToggle.textContent = "Start";
+          } else {
+            if (timerSeconds <= 0) timerSeconds = 30;
+            timerToggle.textContent = "Stop";
+            timerInterval = setInterval(() => {
+              if (timerSeconds > 0) {
+                timerSeconds--;
+                updateTimerUI();
+                if (timerSeconds === 0) {
+                  playTimerBeep();
+                  clearInterval(timerInterval);
+                  timerInterval = null;
+                  timerToggle.textContent = "Start";
+                }
+              }
+            }, 1000);
+          }
+        });
+      }
+
+      const resetBtn = document.getElementById("reset-progress-btn");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          state.completed = {};
+          safeStorageRemove(window.localStorage, "ftp_trex_done_v3");
+          updateProgressKPI();
+          renderWeekSelector();
+          renderSchedule();
+        });
+      }
+
+      // ======================================================================
+      // OBSŁUGA WYSYŁKI DO GITLABA (REST API v4) ORAZ POBIERANIA PLIKU HTML
+      // ======================================================================
+      const glModal = document.getElementById("gitlab-modal");
+      const openGlBtn = document.getElementById("open-gitlab-modal-btn");
+      const closeGlBtn = document.getElementById("close-gitlab-modal-btn");
+      const glHostInp = document.getElementById("gl-host-input");
+      const glProjInp = document.getElementById("gl-project-input");
+      const glBranchInp = document.getElementById("gl-branch-input");
+      const glPathInp = document.getElementById("gl-filepath-input");
+      const glTokenInp = document.getElementById("gl-token-input");
+      const glMsgInp = document.getElementById("gl-commit-msg");
+      const glPagesCb = document.getElementById("gl-pages-ci-checkbox");
+      const glStatus = document.getElementById("gl-status-box");
+      const pushGlBtn = document.getElementById("push-gitlab-submit-btn");
+      const dlHtmlBtn = document.getElementById("download-local-html-btn");
+
+      // Wczytaj ostatnio używany adres i nazwę projektu (bez zapisywania tokenu na stałe)
+      if (glHostInp) glHostInp.value = safeStorageGet(window.localStorage, "gl_sync_host", "https://gitlab.com");
+      if (glProjInp) glProjInp.value = safeStorageGet(window.localStorage, "gl_sync_proj", "");
+      if (glBranchInp) glBranchInp.value = safeStorageGet(window.localStorage, "gl_sync_branch", "main");
+
+      function setGlStatus(htmlMsg, tone) {
+        if (!glStatus) return;
+        glStatus.classList.add("visible");
+        if (tone === "error") {
+          glStatus.style.borderColor = "#d6402a";
+          glStatus.style.color = "#a3281a";
+        } else if (tone === "success") {
+          glStatus.style.borderColor = "#3f7a63";
+          glStatus.style.color = "#2f6350";
+        } else {
+          glStatus.style.borderColor = "#16171a";
+          glStatus.style.color = "#16171a";
+        }
+        glStatus.innerHTML = htmlMsg;
+      }
+
+      // Buduje czysty kod źródłowy index.html (bez tymczasowo wyrenderowanego canvasu WebGL i otwartego modala)
+      function serializeCleanAppHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        const modalClone = clone.querySelector("#gitlab-modal");
+        if (modalClone) modalClone.classList.remove("open");
+        const statusClone = clone.querySelector("#gl-status-box");
+        if (statusClone) {
+          statusClone.classList.remove("visible");
+          statusClone.innerHTML = "";
+        }
+        const tokenClone = clone.querySelector("#gl-token-input");
+        if (tokenClone) tokenClone.value = "";
+        const threeClone = clone.querySelector("#three-canvas-container");
+        if (threeClone) {
+          threeClone.querySelectorAll("canvas").forEach(c => c.remove());
+        }
+        return "<!DOCTYPE html>\n" + clone.outerHTML;
+      }
+
+      if (openGlBtn && glModal) {
+        openGlBtn.addEventListener("click", () => {
+          glModal.classList.add("open");
+        });
+      }
+      if (closeGlBtn && glModal) {
+        closeGlBtn.addEventListener("click", () => {
+          glModal.classList.remove("open");
+        });
+      }
+      if (glModal) {
+        glModal.addEventListener("click", (e) => {
+          if (e.target === glModal) glModal.classList.remove("open");
+        });
+      }
+
+      if (dlHtmlBtn) {
+        dlHtmlBtn.addEventListener("click", () => {
+          const cleanSource = serializeCleanAppHtml();
+          const blob = new Blob([cleanSource], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "index.html";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      async function checkGitLabFileExists(host, encodedProj, filePath, branch, token) {
+        const encodedFile = encodeURIComponent(filePath);
+        const url = `${host}/api/v4/projects/${encodedProj}/repository/files/${encodedFile}?ref=${encodeURIComponent(branch)}`;
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: { "PRIVATE-TOKEN": token }
+        });
+        return resp.ok;
+      }
+
+      if (pushGlBtn) {
+        pushGlBtn.addEventListener("click", async () => {
+          const host = (glHostInp.value || "https://gitlab.com").trim().replace(/\/+$/, "");
+          const projectRaw = (glProjInp.value || "").trim().replace(/^\/+|\/+$/g, "");
+          const branch = (glBranchInp.value || "main").trim();
+          const filePath = (glPathInp.value || "index.html").trim().replace(/^\/+/, "");
+          const token = (glTokenInp.value || "").trim();
+          const commitMsg = (glMsgInp.value || "Aktualizacja dashboardu treningowego").trim();
+
+          if (!projectRaw) {
+            setGlStatus("Podaj ścieżkę projektu (np. <strong>twoj-login/nazwa-repo</strong>) lub numeryczne Project ID.", "error");
+            return;
+          }
+          if (!token) {
+            setGlStatus("Wklej swój <strong>Personal Access Token</strong> z GitLaba (z uprawnieniem <code>write_repository</code> lub <code>api</code>).", "error");
+            return;
+          }
+
+          safeStorageSet(window.localStorage, "gl_sync_host", host);
+          safeStorageSet(window.localStorage, "gl_sync_proj", projectRaw);
+          safeStorageSet(window.localStorage, "gl_sync_branch", branch);
+
+          const encodedProj = encodeURIComponent(projectRaw);
+          pushGlBtn.disabled = true;
+          pushGlBtn.style.opacity = "0.65";
+          setGlStatus("Łączenie z API GitLaba i sprawdzanie struktury repozytorium...", "info");
+
+          try {
+            const cleanHtml = serializeCleanAppHtml();
+            const htmlExists = await checkGitLabFileExists(host, encodedProj, filePath, branch, token);
+
+            const actions = [
+              {
+                action: htmlExists ? "update" : "create",
+                file_path: filePath,
+                content: cleanHtml
+              }
+            ];
+
+            if (glPagesCb && glPagesCb.checked) {
+              const ciPath = ".gitlab-ci.yml";
+              const ciExists = await checkGitLabFileExists(host, encodedProj, ciPath, branch, token);
+              const ciYaml = [
+                "pages:",
+                "  stage: deploy",
+                "  script:",
+                "    - mkdir -p .public",
+                "    - cp -r * .public || true",
+                "    - mv .public public",
+                "  artifacts:",
+                "    paths:",
+                "      - public",
+                "  rules:",
+                `    - if: $CI_COMMIT_BRANCH == "${branch}"`
+              ].join("\n") + "\n";
+
+              actions.push({
+                action: ciExists ? "update" : "create",
+                file_path: ciPath,
+                content: ciYaml
+              });
+            }
+
+            const commitResp = await fetch(`${host}/api/v4/projects/${encodedProj}/repository/commits`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "PRIVATE-TOKEN": token
+              },
+              body: JSON.stringify({
+                branch: branch,
+                commit_message: commitMsg,
+                actions: actions
+              })
+            });
+
+            const data = await commitResp.json().catch(() => ({}));
+            if (!commitResp.ok) {
+              const errDetail = data.message || data.error || `Kod HTTP ${commitResp.status}`;
+              setGlStatus(`Błąd zapisu w GitLabie: <strong>${errDetail}</strong>.<br/>Upewnij się, że projekt istnieje, nazwa gałęzi (<code>${branch}</code>) jest poprawna, a token ma uprawnienie <code>api</code>.`, "error");
+            } else {
+              const webUrl = data.web_url || `${host}/${projectRaw}`;
+              setGlStatus(
+                `Wysłano pomyślnie! Commit <code>${(data.short_id || "OK")}</code> został zapisany na gałęzi <strong>${branch}</strong>.<br/>` +
+                `<a href="${webUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--ink); font-weight:700; text-decoration:underline;">Otwórz commit w GitLabie &nearr;</a>`,
+                "success"
+              );
+            }
+          } catch (err) {
+            setGlStatus(`Nie udało się połączyć z adresem <code>${host}</code> (${err.message || "błąd sieci / CORS"}). Sprawdź adres GitLaba lub pobierz plik <code>index.html</code> przyciskiem poniżej.`, "error");
+          } finally {
+            pushGlBtn.disabled = false;
+            pushGlBtn.style.opacity = "1";
+          }
+        });
+      }
+
+      // Inicjalizacja komponentów i start pętli 3D
+      initVisualizer3D();
+      state.selectedBandKey = exercisesData.A[0].defaultBand;
+      updatePowerMetrics();
+      updateProgressKPI();
+      renderWeekSelector();
+      renderSchedule();
+      renderExerciseStudio();
+      renderBandGuide();
+      renderZones();
+      loadExerciseGymGifsDB();
+
+      prevTimestamp = performance.now();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
