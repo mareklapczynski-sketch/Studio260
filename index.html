@@ -1565,6 +1565,159 @@
       html { scroll-behavior: auto; }
       * { transition-duration: 0.01ms !important; }
     }
+
+    /* ==========================================================================
+       9. INTEGRACJA INTERVALS.ICU LIVE (TELEMETRIA, KARTY I DZIENNIK AKTYWNOŚCI)
+       ========================================================================== */
+    .btn-intervals {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0.6rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: var(--ink);
+      border: 1.5px solid var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, color 160ms ease;
+    }
+
+    .btn-intervals:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 3px 3px 0 var(--signal);
+    }
+
+    .ic-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--z3);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .ic-dot.ok { background: #4ade80; box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.28); }
+    .ic-dot.err { background: var(--z5); }
+    .ic-dot.syncing { background: var(--signal); animation: icpulse 1s infinite ease-in-out; }
+
+    @keyframes icpulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .ic-live-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      background: var(--ink);
+      color: var(--paper);
+      border: 1.5px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--signal);
+      padding: 12px 18px;
+    }
+
+    .ic-live-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 22px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ic-live-metrics b {
+      color: var(--signal);
+      font-size: 0.92rem;
+    }
+
+    .ic-matched-box {
+      margin-top: 10px;
+      background: var(--ink);
+      color: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-left: 5px solid var(--signal);
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ic-matched-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--z2);
+    }
+
+    .ic-matched-head a {
+      color: var(--signal);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .ic-matched-head a:hover { text-decoration: underline; }
+
+    .ic-matched-title {
+      font-weight: 700;
+      color: var(--paper);
+      font-size: 0.94rem;
+      line-height: 1.25;
+    }
+
+    .ic-matched-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: rgba(239, 235, 226, 0.85);
+    }
+
+    .ic-matched-stats strong {
+      color: var(--signal);
+    }
+
+    .ic-kpi-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 1024px) {
+      .ic-kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .ic-kpi-4 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .block-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .btn-intervals { grid-column: span 2; justify-content: center; }
+    }
   </style>
 </head>
 <body>
@@ -1590,11 +1743,15 @@
           <span>Teraz &rarr; Cel (260 W):</span>
           <strong id="wkg-badge">2,68 &rarr; 3,10 W/kg</strong>
         </div>
-        <button type="button" id="open-gitlab-modal-btn" class="btn-gitlab" title="Wyślij ten plik bezpośrednio do repozytorium GitLab">
+        <button type="button" id="open-intervals-modal-btn" class="btn-intervals" title="Synchronizacja z API Intervals.icu (i568220)">
+          <span id="ic-header-dot" class="ic-dot syncing"></span>
+          <span id="ic-header-label">Intervals.icu: Sync...</span>
+        </button>
+        <button type="button" id="open-github-modal-btn" class="btn-gitlab" title="Wyślij ten plik do repozytorium GitHub i opublikuj na GitHub Pages">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M22.65 14.39L12 22.13 1.35 14.39a.84.84 0 0 1-.3-.94l1.22-3.78 2.44-7.51A.42.42 0 0 1 4.82 2a.43.43 0 0 1 .58 0 .42.42 0 0 1 .11.18l2.44 7.49h8.1l2.44-7.51A.42.42 0 0 1 18.6 2a.43.43 0 0 1 .58 0 .42.42 0 0 1 .11.18l2.44 7.51L23 13.45a.84.84 0 0 1-.35.94z"/>
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
           </svg>
-          <span>Wyślij do GitLab</span>
+          <span>Publikuj na GitHub Pages</span>
         </button>
       </div>
     </div>
@@ -1620,6 +1777,25 @@
 
   <main class="container main-content">
 
+    <!-- PASEK TELEMETRII LIVE Z INTERVALS.ICU -->
+    <section id="ic-live-banner" class="ic-live-strip">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="ic-strip-dot" class="ic-dot syncing"></span>
+        <div>
+          <div style="font-family:var(--font-mono); font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase; color:rgba(239,235,226,0.65);">Intervals.icu Live Sync &bull; Athlete <span id="ic-strip-athlete">i568220</span> (od 13.10.2026)</div>
+          <div id="ic-strip-status-msg" style="font-size:0.95rem; font-weight:600; color:var(--paper);">Pobieranie wykonanych treningów, mocy i krzywej formy z Intervals.icu...</div>
+        </div>
+      </div>
+      <div class="ic-live-metrics">
+        <span>Treningi: <b id="ic-strip-count">—</b></span>
+        <span>Suma TSS: <b id="ic-strip-tss">—</b></span>
+        <span>Fitness CTL: <b id="ic-strip-ctl">—</b></span>
+        <span>Forma TSB: <b id="ic-strip-tsb">—</b></span>
+        <button type="button" id="ic-quick-sync-btn" class="ctrl-btn" style="background:var(--signal); color:var(--ink); border-color:var(--paper);">Odśwież teraz</button>
+        <button type="button" id="ic-jump-tab-btn" class="ctrl-btn" style="background:transparent; color:var(--paper); border-color:rgba(239,235,226,0.5);">Dziennik od 13.10 &rarr;</button>
+      </div>
+    </section>
+
     <!-- KARTY PODSUMOWANIA KPI -->
     <section class="kpi-grid">
       <div class="card">
@@ -1638,7 +1814,7 @@
         <div class="kpi-sub">Finałowy Test 260 W: 31.01.2027</div>
       </div>
       <div class="card">
-        <div class="kpi-title">Postęp Sesji (Tyg. 9–16)</div>
+        <div class="kpi-title">Postęp Całego Planu (Tyg. 1–16)</div>
         <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
           <div id="progress-text" class="kpi-val">0 / 37 sesji</div>
           <div id="progress-pct" class="eyebrow" style="color:var(--signal-deep); font-weight:600; font-size:0.9rem;">0%</div>
@@ -1651,10 +1827,11 @@
 
     <!-- GŁÓWNE ZAKŁADKI -->
     <nav class="tabs-nav" role="tablist">
-      <button type="button" data-tab="schedule" class="tab-btn active">1. Harmonogram Tygodni 9–16</button>
-      <button type="button" data-tab="studio3d" class="tab-btn">2. Wizualizator Ćwiczeń (GIF + Model 3D)</button>
-      <button type="button" data-tab="bands" class="tab-btn">3. Przewodnik po Gumach i Zaczepie</button>
-      <button type="button" data-tab="zones" class="tab-btn">4. Strefy Mocy Z1–Z5 i Progresja FTP</button>
+      <button type="button" data-tab="schedule" class="tab-btn active">1. Harmonogram 16 Tygodni (13.10–31.01)</button>
+      <button type="button" data-tab="intervals" class="tab-btn">2. Intervals.icu Live (od 13.10.2026)</button>
+      <button type="button" data-tab="studio3d" class="tab-btn">3. Wizualizator Ćwiczeń (GIF + 3D)</button>
+      <button type="button" data-tab="bands" class="tab-btn">4. Przewodnik po Gumach Trex</button>
+      <button type="button" data-tab="zones" class="tab-btn">5. Strefy Mocy Z1–Z5 i Progresja</button>
     </nav>
 
     <!-- ========================================================================
@@ -1664,16 +1841,57 @@
       <div class="card">
         <div class="section-header-row">
           <div>
-            <h2 class="section-title">Harmonogram Treningowy: Tygodnie 9–16 (07.12.2026 &ndash; 31.01.2027)</h2>
-            <p class="section-subtitle">3 jednostki kolarskie MyWhoosh (Wtorek, Czwartek, Weekend) + 2 sesje siłowe ekspanderami Trex (Poniedziałek Sesja A, Piątek Sesja B).</p>
+            <h2 class="section-title">Pełny Harmonogram 16 Tygodni (12.10.2026 &ndash; 31.01.2027) + Dane z Intervals.icu</h2>
+            <p class="section-subtitle">Wykonane jazdy i treningi siłowe od <strong>13.10.2026</strong> pobierają się automatycznie z konta <strong>i568220</strong> i przypinają z realną mocą oraz TSS bezpośrednio do kart poszczególnych dni.</p>
           </div>
-          <button type="button" id="reset-progress-btn" class="btn-danger-outline">Resetuj odhaczone sesje</button>
+          <button type="button" id="reset-progress-btn" class="btn-danger-outline">Resetuj ręczne odhaczenia</button>
+        </div>
+        <div class="block-filter-bar">
+          <span class="eyebrow" style="margin-right:4px;">Zakres tygodni:</span>
+          <button type="button" data-wfilter="all" class="ctrl-btn wfilter-btn active">Cały plan: Tyg. 1–16</button>
+          <button type="button" data-wfilter="b12" class="ctrl-btn wfilter-btn">Bloki 1–2: Historia (Tyg. 1–8 • od 13.10)</button>
+          <button type="button" data-wfilter="b34" class="ctrl-btn wfilter-btn">Bloki 3–4 + Trex (Tyg. 9–16 • od 07.12)</button>
         </div>
         <div id="week-selector" class="week-pills-grid"></div>
       </div>
 
       <div id="week-detail-banner" class="card"></div>
       <div id="schedule-grid" class="schedule-days-grid"></div>
+    </section>
+
+    <!-- ========================================================================
+         ZAKŁADKA INTERVALS.ICU LIVE: DZIENNIK AKTYWNOŚCI OD 13.10.2026 + PMC
+         ======================================================================== -->
+    <section id="tab-intervals" class="tab-panel">
+      <div class="card studio-header-bar">
+        <div>
+          <h2 class="section-title">Dziennik Treningowy Intervals.icu Live (od 13.10.2026)</h2>
+          <p class="section-subtitle">Bezpośrednie połączenie z profilem <strong id="ic-tab-athlete-label">i568220</strong> przez REST API v1 &bull; Realne waty (NP / Śr. W), TSS, tętno, szacowane eFTP oraz krzywa formy PMC (CTL / ATL / TSB).</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="ic-tab-sync-btn" class="btn-gitlab">Synchronizuj z Intervals.icu</button>
+          <button type="button" id="ic-tab-config-btn" class="ctrl-btn">Konfiguracja API</button>
+        </div>
+      </div>
+
+      <div id="ic-tab-kpi" class="ic-kpi-4"></div>
+
+      <div id="ic-pmc-card" class="card"></div>
+
+      <div class="card">
+        <div class="section-header-row">
+          <div>
+            <h3 class="section-title">Lista Wykonanych Aktywności z Intervals.icu (od 13.10.2026)</h3>
+            <p class="section-subtitle">Kliknij nazwę treningu, aby otworzyć pełną analizę wykresów w serwisie Intervals.icu.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" data-actfilter="all" class="ctrl-btn actfilter-btn active">Wszystkie</button>
+            <button type="button" data-actfilter="bike" class="ctrl-btn actfilter-btn">Tylko Rower</button>
+            <button type="button" data-actfilter="strength" class="ctrl-btn actfilter-btn">Siła / Inne</button>
+          </div>
+        </div>
+        <div id="ic-activities-table-wrap" class="table-scroll"></div>
+      </div>
     </section>
 
     <!-- ========================================================================
@@ -1838,55 +2056,98 @@
     </div>
   </footer>
 
-  <!-- MODAL BEZPOŚREDNIEJ WYSYŁKI DO GITLABA (REST API v4) -->
-  <div id="gitlab-modal" class="gitlab-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gl-modal-title">
+  <!-- MODAL WYSYŁKI DO GITHUBA + PUBLIKACJI GITHUB PAGES (REST API) -->
+  <div id="github-modal" class="gitlab-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gh-modal-title">
     <div class="gitlab-modal-card">
       <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1.5px solid var(--ink); padding-bottom:12px;">
         <div>
-          <h2 id="gl-modal-title" class="section-title">Wyślij Dashboard bezpośrednio do GitLaba</h2>
-          <p class="section-subtitle">Commituje aktualną wersję <code>index.html</code> prosto z przeglądarki na Twoje konto GitLab (bez zewnętrznych serwerów pośredniczących).</p>
+          <h2 id="gh-modal-title" class="section-title">Wyślij do GitHub i opublikuj na GitHub Pages</h2>
+          <p class="section-subtitle">Zapisuje ten zmodyfikowany plik (<code>Studio/260</code>) jako <code>index.html</code> bezpośrednio w Twoim repozytorium GitHub, tworzy je automatycznie jeśli jeszcze nie istnieje i aktywuje hosting <strong>GitHub Pages</strong>.</p>
         </div>
-        <button type="button" id="close-gitlab-modal-btn" class="ctrl-btn" aria-label="Zamknij okno">&times; Zamknij</button>
+        <button type="button" id="close-github-modal-btn" class="ctrl-btn" aria-label="Zamknij okno">&times; Zamknij</button>
+      </div>
+
+      <div class="gl-field-grid">
+        <div class="gl-field full">
+          <label for="gh-repo-input">Repozytorium GitHub (<code>login/nazwa-repo</code> lub pełny adres URL):</label>
+          <input id="gh-repo-input" type="text" class="gl-input" placeholder="np. jan-kowalski/studio-260" />
+        </div>
+        <div class="gl-field">
+          <label for="gh-branch-input">Gałąź (Branch):</label>
+          <input id="gh-branch-input" type="text" class="gl-input" value="main" placeholder="main" />
+        </div>
+        <div class="gl-field">
+          <label for="gh-filepath-input">Ścieżka pliku w repo:</label>
+          <input id="gh-filepath-input" type="text" class="gl-input" value="index.html" placeholder="index.html" />
+        </div>
+        <div class="gl-field full">
+          <label for="gh-token-input">GitHub Personal Access Token (Classic z <code>repo</code> lub Fine-grained z <code>Contents: Read &amp; write</code> + <code>Pages: Read &amp; write</code>):</label>
+          <input id="gh-token-input" type="password" class="gl-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx lub github_pat_xxxx" autocomplete="off" />
+          <span style="font-size:12px; color:var(--text-muted);">Token utworzysz na GitHubie: <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Tokens (classic)</strong> z zaznaczonym <code>repo</code> (token działa wyłącznie lokalnie w Twojej przeglądarce i nie jest zapisywany w pliku).</span>
+        </div>
+        <div class="gl-field full">
+          <label for="gh-commit-msg">Opis commita:</label>
+          <input id="gh-commit-msg" type="text" class="gl-input" value="Publikacja Studio/260: Plan FTP 225W->260W + Trex 3D" />
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <label class="done-checkbox" style="font-size:13px;">
+          <input type="checkbox" id="gh-autocreate-repo-checkbox" checked />
+          <span>Utwórz publiczne repozytorium automatycznie, jeśli jeszcze nie istnieje na moim koncie</span>
+        </label>
+        <label class="done-checkbox" style="font-size:13px;">
+          <input type="checkbox" id="gh-enable-pages-checkbox" checked />
+          <span>Włącz i opublikuj stronę na <strong>GitHub Pages</strong> (oraz dodaj plik <code>.nojekyll</code>)</span>
+        </label>
+      </div>
+
+      <div id="gh-status-box" class="gl-status-box"></div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; border-top:1.5px solid var(--ink); padding-top:14px;">
+        <button type="button" id="download-local-html-btn" class="ctrl-btn">Pobierz plik index.html na dysk</button>
+        <button type="button" id="push-github-submit-btn" class="btn-gitlab">Wyślij na GitHub + Opublikuj Pages &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIGURACJI POŁĄCZENIA Z API INTERVALS.ICU -->
+  <div id="intervals-modal" class="gitlab-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ic-modal-title">
+    <div class="gitlab-modal-card">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; border-bottom:1.5px solid var(--ink); padding-bottom:12px;">
+        <div>
+          <h2 id="ic-modal-title" class="section-title">Połączenie z API Intervals.icu</h2>
+          <p class="section-subtitle">Pobiera wykonane treningi, moc znormalizowaną (NP), TSS, wagę, FTP oraz wskaźniki Fitness/Fatigue bezpośrednio z Twojego konta.</p>
+        </div>
+        <button type="button" id="close-intervals-modal-btn" class="ctrl-btn" aria-label="Zamknij okno">&times; Zamknij</button>
       </div>
 
       <div class="gl-field-grid">
         <div class="gl-field">
-          <label for="gl-host-input">Adres GitLab:</label>
-          <input id="gl-host-input" type="url" class="gl-input" value="https://gitlab.com" placeholder="https://gitlab.com" />
+          <label for="ic-athlete-input">Athlete ID:</label>
+          <input id="ic-athlete-input" type="text" class="gl-input" value="i568220" placeholder="np. i568220" />
         </div>
         <div class="gl-field">
-          <label for="gl-project-input">Projekt (login/repo lub ID):</label>
-          <input id="gl-project-input" type="text" class="gl-input" placeholder="np. jan-kowalski/plan-ftp" />
-        </div>
-        <div class="gl-field">
-          <label for="gl-branch-input">Gałąź (Branch):</label>
-          <input id="gl-branch-input" type="text" class="gl-input" value="main" placeholder="main" />
-        </div>
-        <div class="gl-field">
-          <label for="gl-filepath-input">Ścieżka pliku w repo:</label>
-          <input id="gl-filepath-input" type="text" class="gl-input" value="index.html" placeholder="index.html" />
+          <label for="ic-oldest-input">Pobieraj dane od daty:</label>
+          <input id="ic-oldest-input" type="date" class="gl-input" value="2026-10-13" />
         </div>
         <div class="gl-field full">
-          <label for="gl-token-input">Personal Access Token (z uprawnieniem <code>api</code> lub <code>write_repository</code>):</label>
-          <input id="gl-token-input" type="password" class="gl-input" placeholder="glpat-xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
-          <span style="font-size:12px; color:var(--text-muted);">Token wygenerujesz w GitLabie: <strong>User Settings &rarr; Access Tokens &rarr; Add new token</strong> (zaznacz <code>write_repository</code> lub <code>api</code>).</span>
-        </div>
-        <div class="gl-field full">
-          <label for="gl-commit-msg"> opis commita:</label>
-          <input id="gl-commit-msg" type="text" class="gl-input" value="Aktualizacja Studio Treningowego FTP 225W->260W + Trex (styl Studio/260 + 3D + ExerciseGymGifsDB)" />
+          <label for="ic-apikey-input">Intervals.icu API Key (Developer Settings):</label>
+          <input id="ic-apikey-input" type="password" class="gl-input" placeholder="Wklej swój klucz API z Intervals.icu" autocomplete="off" />
+          <span style="font-size:12px; color:var(--text-muted);">Klucz jest zapisywany wyłącznie lokalnie w Twojej przeglądarce (<code>localStorage</code>). Podczas publikacji na publiczne <strong>GitHub Pages</strong> jest automatycznie usuwany z kodu źródłowego <code>index.html</code> dla Twojego bezpieczeństwa.</span>
         </div>
       </div>
 
-      <label class="done-checkbox" style="font-size:13.5px;">
-        <input type="checkbox" id="gl-pages-ci-checkbox" checked />
-        <span>Dodaj także plik <code>.gitlab-ci.yml</code> (automatycznie opublikuje stronę na <strong>GitLab Pages</strong>)</span>
+      <label class="done-checkbox" style="font-size:13px;">
+        <input type="checkbox" id="ic-autosync-profile-cb" checked />
+        <span>Automatycznie aktualizuj górny kalkulator FTP i Wagi wartościami z profilu Intervals.icu</span>
       </label>
 
-      <div id="gl-status-box" class="gl-status-box"></div>
+      <div id="ic-modal-status" class="gl-status-box"></div>
 
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; border-top:1.5px solid var(--ink); padding-top:14px;">
-        <button type="button" id="download-local-html-btn" class="ctrl-btn">Pobierz plik index.html na dysk</button>
-        <button type="button" id="push-gitlab-submit-btn" class="btn-gitlab">Wyślij Commit do GitLaba &rarr;</button>
+        <button type="button" id="ic-clear-creds-btn" class="btn-danger-outline">Wyczyść zapisany klucz</button>
+        <button type="button" id="ic-save-and-sync-btn" class="btn-gitlab">Zapisz i Pobierz Dane &rarr;</button>
       </div>
     </div>
   </div>
@@ -1927,14 +2188,287 @@
 
     const weeksData = [
       {
+        week: 1,
+        weekRange: ["2026-10-12", "2026-10-18"],
+        dates: "12.10 – 18.10.2026",
+        block: "Blok 1 • Start Planu (Sweet Spot + Siła Torque)",
+        badgeClass: "badge-bike",
+        note: "Start 16-tygodniowego cyklu (13.10.2026): budowa bazy tlenowej, adaptacja do Sweet Spotu oraz niska kadencja (60 RPM) pod moment obrotowy.",
+        days: [
+          {
+            id: "w1-tue", isoDates: ["2026-10-13"], day: "Wtorek • 13.10", type: "bike",
+            title: "Sweet Spot 3×10 min (Start Cyklu)", duration: "55 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.90)}–${Math.round(ftp * 0.92)} W (91% FTP)`,
+            summary: "3 powtórzenia po 10 minut w strefie Sweet Spot z przerwą 4 min @ ~50% FTP.",
+            warmup: "10 min narastająco 50–73% FTP + 3×15s @ 95% FTP.",
+            cooldown: "5 min spokojnego kręcenia poniżej 50% FTP."
+          },
+          {
+            id: "w1-thu", isoDates: ["2026-10-15"], day: "Czwartek • 15.10", type: "bike",
+            title: "Siła / Torque 4×8 min (Niska Kadencja)", duration: "60 min", cadence: "55–65 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.88)}–${Math.round(ftp * 0.90)} W (89% FTP)`,
+            summary: "4 serie po 8 minut siłowego kręcenia z kadencją 60 RPM i stabilną miednicą, przerwa 3 min.",
+            warmup: "10 min narastająco + 3×15s pobudzenia.",
+            cooldown: "5 min luźno @ 85 RPM."
+          },
+          {
+            id: "w1-sat", isoDates: ["2026-10-17", "2026-10-18"], day: "Weekend • 17–18.10", type: "bike",
+            title: "Baza Tlenowa Z2 (80 min)", duration: "95 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.67)}–${Math.round(ftp * 0.71)} W (69% FTP)`,
+            summary: "80 minut ciągłej pracy tlenowej w Z2.",
+            warmup: "10 min płynnego wejścia w Z2.",
+            cooldown: "5 min poniżej 50% FTP."
+          }
+        ]
+      },
+      {
+        week: 2,
+        weekRange: ["2026-10-19", "2026-10-25"],
+        dates: "19.10 – 25.10.2026",
+        block: "Blok 1 • Akumulacja Sweet Spot & Siła",
+        badgeClass: "badge-bike",
+        note: "Drugi tydzień Bloku 1: utrwalenie ekonomii pedałowania i momentu siłowego.",
+        days: [
+          {
+            id: "w2-tue", isoDates: ["2026-10-20"], day: "Wtorek • 20.10", type: "bike",
+            title: "Sweet Spot 3×10 min", duration: "55 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.90)}–${Math.round(ftp * 0.92)} W (91% FTP)`,
+            summary: "3 × 10 min Sweet Spot z przerwą 4 min.",
+            warmup: "10 min narastająco + 3×15s @ 95% FTP.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w2-thu", isoDates: ["2026-10-22"], day: "Czwartek • 22.10", type: "bike",
+            title: "Siła / Torque 4×8 min", duration: "60 min", cadence: "55–65 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.88)}–${Math.round(ftp * 0.90)} W (89% FTP)`,
+            summary: "4 × 8 min @ 60 RPM budujące rekrutację włókien mięśniowych.",
+            warmup: "10 min rozgrzewki.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w2-sat", isoDates: ["2026-10-24", "2026-10-25"], day: "Weekend • 24–25.10", type: "bike",
+            title: "Baza Tlenowa Z2 (85 min)", duration: "100 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.67)}–${Math.round(ftp * 0.71)} W (69% FTP)`,
+            summary: "Spokojna jazda tlenowa w Z2 bez szarpania mocy.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          }
+        ]
+      },
+      {
+        week: 3,
+        weekRange: ["2026-10-26", "2026-11-01"],
+        dates: "26.10 – 01.11.2026",
+        block: "Blok 1 • Szczyt Bloku 1",
+        badgeClass: "badge-bike",
+        note: "Ostatni tydzień obciążeniowy Bloku 1 przed tygodniem regeneracyjnym.",
+        days: [
+          {
+            id: "w3-tue", isoDates: ["2026-10-27"], day: "Wtorek • 27.10", type: "bike",
+            title: "Sweet Spot 3×12 min", duration: "60 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.90)}–${Math.round(ftp * 0.93)} W (91% FTP)`,
+            summary: "Wydłużony czas w Sweet Spocie z przerwą 4 min.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w3-thu", isoDates: ["2026-10-29"], day: "Czwartek • 29.10", type: "bike",
+            title: "Siła / Torque 4×8 min", duration: "60 min", cadence: "55–65 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.89)}–${Math.round(ftp * 0.91)} W (90% FTP)`,
+            summary: "4 × 8 min niskiej kadencji z pełną stabilizacją tułowia.",
+            warmup: "10 min rozgrzewki.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w3-sat", isoDates: ["2026-10-31", "2026-11-01"], day: "Weekend • 31.10–01.11", type: "bike",
+            title: "Baza Tlenowa Z2 (90 min)", duration: "105 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.68)}–${Math.round(ftp * 0.72)} W (70% FTP)`,
+            summary: "90 minut równej bazy tlenowej Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          }
+        ]
+      },
+      {
+        week: 4,
+        weekRange: ["2026-11-02", "2026-11-08"],
+        dates: "02.11 – 08.11.2026",
+        block: "Regeneracja + TEST FTP #1",
+        badgeClass: "badge-test",
+        note: "Tydzień odpoczynku po Bloku 1 zakończony kontrolnym testem FTP.",
+        days: [
+          {
+            id: "w4-tue", isoDates: ["2026-11-03"], day: "Wtorek • 03.11", type: "bike",
+            title: "Regeneracja Tlenowa Z1", duration: "50 min", cadence: "90–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.50)}–${Math.round(ftp * 0.55)} W (53% FTP)`,
+            summary: "Luźne kręcenie regeneracyjne.",
+            warmup: "5 min lekko.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w4-thu", isoDates: ["2026-11-05"], day: "Czwartek • 05.11", type: "bike",
+            title: "Rozruch Przed Testem", duration: "35 min", cadence: "90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.55)}–${Math.round(ftp * 0.60)} W`,
+            summary: "Krótki rozruch pobudzający przed weekendowym testem.",
+            warmup: "5 min lekko.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w4-sat", isoDates: ["2026-11-07", "2026-11-08"], day: "Weekend • 07–08.11", type: "test",
+            title: "TEST FTP #1 / Kontrola Mocy", duration: "45 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `Weryfikacja stref po Bloku 1 (~${ftp} W)`,
+            summary: "Kontrola progresu po pierwszych 4 tygodniach pracy.",
+            warmup: "Rozgrzewka testowa.",
+            cooldown: "10 min luźnego kręcenia."
+          }
+        ]
+      },
+      {
+        week: 5,
+        weekRange: ["2026-11-09", "2026-11-15"],
+        dates: "09.11 – 15.11.2026",
+        block: "Blok 2 • Siła Hybrydowa + Próg",
+        badgeClass: "badge-bike",
+        note: "Start Bloku 2: łączenie niskiej i normalnej kadencji w Sweet Spocie (3×15 min) oraz wejście na próg (97% FTP).",
+        days: [
+          {
+            id: "w5-tue", isoDates: ["2026-11-10"], day: "Wtorek • 10.11", type: "bike",
+            title: "Siła Hybryda 3×15 min (60/90 RPM)", duration: "68 min", cadence: "5m 60 RPM + 10m 90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.91)}–${Math.round(ftp * 0.93)} W (92% FTP)`,
+            summary: "3 × 15 min: pierwsze 5 min siłowo (60 RPM), kolejne 10 min płynnie (90 RPM), przerwa 5 min.",
+            warmup: "10 min narastająco + 3×15s pobudzenia.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w5-thu", isoDates: ["2026-11-12"], day: "Czwartek • 12.11", type: "bike",
+            title: "Próg Threshold 3×10 min", duration: "55 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.96)}–${Math.round(ftp * 0.98)} W (97% FTP)`,
+            summary: "3 powtórzenia po 10 minut tuż pod progiem FTP z przerwą 4 min.",
+            warmup: "10 min + 3×20s @ 100% FTP.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w5-sat", isoDates: ["2026-11-14", "2026-11-15"], day: "Weekend • 14–15.11", type: "bike",
+            title: "Baza Tlenowa Z2 (105 min)", duration: "120 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "105 minut równej jazdy wytrzymałościowej w Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          }
+        ]
+      },
+      {
+        week: 6,
+        weekRange: ["2026-11-16", "2026-11-22"],
+        dates: "16.11 – 22.11.2026",
+        block: "Blok 2 • Akumulacja Hybrydowa & Próg",
+        badgeClass: "badge-bike",
+        note: "Kontynuacja pracy nad wytrzymałością siłową i tolerancją mleczanu.",
+        days: [
+          {
+            id: "w6-tue", isoDates: ["2026-11-17"], day: "Wtorek • 17.11", type: "bike",
+            title: "Siła Hybryda 3×15 min (60/90 RPM)", duration: "68 min", cadence: "5m 60 RPM + 10m 90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.91)}–${Math.round(ftp * 0.93)} W (92% FTP)`,
+            summary: "45 minut łącznej pracy w Sweet Spocie ze zmianą kadencji.",
+            warmup: "10 min rozgrzewki.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w6-thu", isoDates: ["2026-11-19"], day: "Czwartek • 19.11", type: "bike",
+            title: "Próg Threshold 3×10 min", duration: "55 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.96)}–${Math.round(ftp * 0.99)} W (97% FTP)`,
+            summary: "3 × 10 min na 97% FTP z przerwą 4 min.",
+            warmup: "10 min + 3×20s pobudzenia.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w6-sat", isoDates: ["2026-11-21", "2026-11-22"], day: "Weekend • 21–22.11", type: "bike",
+            title: "Baza Tlenowa Z2 (105 min)", duration: "120 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "105 minut stabilnego tlenu Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          }
+        ]
+      },
+      {
+        week: 7,
+        weekRange: ["2026-11-23", "2026-11-29"],
+        dates: "23.11 – 29.11.2026",
+        block: "Blok 2 • Szczyt Bloku 2",
+        badgeClass: "badge-bike",
+        note: "Ostatni ciężki tydzień przed regeneracją i wejściem w fazę VO2max + Trex.",
+        days: [
+          {
+            id: "w7-tue", isoDates: ["2026-11-24"], day: "Wtorek • 24.11", type: "bike",
+            title: "Siła Hybryda 3×15 min (60/90 RPM)", duration: "68 min", cadence: "5m 60 RPM + 10m 90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.92)}–${Math.round(ftp * 0.94)} W (93% FTP)`,
+            summary: "Mocny akcent hybrydowy 3×15 min.",
+            warmup: "10 min rozgrzewki.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w7-thu", isoDates: ["2026-11-26"], day: "Czwartek • 26.11", type: "bike",
+            title: "Próg Threshold 3×11 min", duration: "60 min", cadence: "88–92 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.97)}–${Math.round(ftp * 0.99)} W (98% FTP)`,
+            summary: "3 serie progowe budujące odporność pod Blok 3.",
+            warmup: "10 min + 3×20s pobudzenia.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w7-sat", isoDates: ["2026-11-28", "2026-11-29"], day: "Weekend • 28–29.11", type: "bike",
+            title: "Baza Tlenowa Z2 (105 min)", duration: "120 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
+            summary: "105 minut bazy tlenowej Z2.",
+            warmup: "10 min narastająco.",
+            cooldown: "5 min luźno."
+          }
+        ]
+      },
+      {
+        week: 8,
+        weekRange: ["2026-11-30", "2026-12-06"],
+        dates: "30.11 – 06.12.2026",
+        block: "Regeneracja + TEST FTP #2 (Przed Blokiem 3)",
+        badgeClass: "badge-test",
+        note: "Tydzień odciążający zamykający pierwszą połowę planu przed startem Bloku 3 (VO2max) i wdrożeniem ekspanderów Trex.",
+        days: [
+          {
+            id: "w8-tue", isoDates: ["2026-12-01"], day: "Wtorek • 01.12", type: "bike",
+            title: "Regeneracja Tlenowa Z1", duration: "50 min", cadence: "90–95 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.50)}–${Math.round(ftp * 0.55)} W (53% FTP)`,
+            summary: "40 min bardzo luźnego kręcenia regeneracyjnego.",
+            warmup: "5 min lekko.",
+            cooldown: "5 min schłodzenia."
+          },
+          {
+            id: "w8-thu", isoDates: ["2026-12-03"], day: "Czwartek • 03.12", type: "bike",
+            title: "Rozruch Przed Testem", duration: "35 min", cadence: "90 RPM",
+            powerFormula: (ftp) => `${Math.round(ftp * 0.55)}–${Math.round(ftp * 0.60)} W`,
+            summary: "Krótki rozruch pobudzający przed weekendem.",
+            warmup: "5 min lekko.",
+            cooldown: "5 min luźno."
+          },
+          {
+            id: "w8-sat", isoDates: ["2026-12-05", "2026-12-06"], day: "Weekend • 05–06.12", type: "test",
+            title: "TEST FTP #2 / Baza Kontrolna", duration: "45 min", cadence: "85–95 RPM",
+            powerFormula: (ftp) => `Aktualne FTP wejściowe na Blok 3: ${ftp} W`,
+            summary: "Sprawdzenie dyspozycji przed wtorkowym otwarciem Bloku 3 (08.12.2026).",
+            warmup: "Rozgrzewka w MyWhoosh.",
+            cooldown: "10 min spokojnego schłodzenia."
+          }
+        ]
+      },
+      {
         week: 9,
+        weekRange: ["2026-12-07", "2026-12-13"],
         dates: "07.12 – 13.12.2026",
         block: "Blok 3 • Start VO2max + Odbiór Zestawu Trex",
         badgeClass: "badge-bike",
         note: "We wtorek (08.12) otwierasz Blok 3 interwałami VO2max 5×4 min. W czwartek (10.12) jedziesz Sweet Spot 2×20 min i odbierasz ekspandery Trex, a w piątek (11.12) wykonujesz pierwszą Sesję B.",
         days: [
           {
-            id: "w9-tue", day: "Wtorek • 08.12", type: "bike",
+            id: "w9-tue", isoDates: ["2026-12-08"], day: "Wtorek • 08.12", type: "bike",
             title: "VO2max 5×4 min (Start Bloku 3)", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.09)}–${Math.round(ftp * 1.11)} W (110% FTP)`,
             summary: "5 powtórzeń po 4 minuty na wysokiej kadencji z przerwą 4 min w Z1 (ok. 110 W).",
@@ -1942,7 +2476,7 @@
             cooldown: "5 min swobodnego kręcenia poniżej 110 W."
           },
           {
-            id: "w9-thu", day: "Czwartek • 10.12", type: "bike",
+            id: "w9-thu", isoDates: ["2026-12-10"], day: "Czwartek • 10.12", type: "bike",
             title: "Sweet Spot 2×20 min + Odbiór Trex", duration: "70 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.89)}–${Math.round(ftp * 0.91)} W (90% FTP)`,
             summary: "2 długie powtórzenia po 20 minut w strefie Sweet Spot z przerwą 5 min @ 110 W. Odbiór ekspanderów Trex.",
@@ -1950,7 +2484,7 @@
             cooldown: "5 min poniżej 110 W."
           },
           {
-            id: "w9-fri", day: "Piątek • 11.12", type: "trex", sessionKey: "B",
+            id: "w9-fri", isoDates: ["2026-12-11"], day: "Piątek • 11.12", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Pierwszy trening z gumami)", duration: "35 min", cadence: "Faza powrotu 3s",
             powerFormula: () => "Gumy: Żółta (4,5 kg) / Czerwona (7 kg)",
             summary: "Wprowadzająca Sesja B: Kickback na pośladek, Wiosłowanie oburącz, Wyciskanie sprzed klatki i Narciarz z góry drzwi. 3 obwody z zapasem 3 powtórzeń.",
@@ -1958,7 +2492,7 @@
             cooldown: "3 min spokojnego rozciągania klatki piersiowej i pośladków."
           },
           {
-            id: "w9-sat", day: "Weekend • 12–13.12", type: "bike",
+            id: "w9-sat", isoDates: ["2026-12-12", "2026-12-13"], day: "Weekend • 12–13.12", type: "bike",
             title: "Baza Tlenowa Z2 (110 min)", duration: "125 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
             summary: "110 minut równej pracy w Z2 budującej kapilaryzację mięśni i gęstość mitochondriów.",
@@ -1969,13 +2503,14 @@
       },
       {
         week: 10,
+        weekRange: ["2026-12-14", "2026-12-20"],
         dates: "14.12 – 20.12.2026",
         block: "Blok 3 • Pełny Rytm (3× Rower + 2× Trex)",
         badgeClass: "badge-bike",
         note: "Pełny mikrocykl: Poniedziałek (Trex Sesja A), Wtorek (VO2max), Środa (Wolne), Czwartek (Sweet Spot), Piątek (Trex Sesja B), Weekend (Baza Z2).",
         days: [
           {
-            id: "w10-mon", day: "Poniedziałek • 14.12", type: "trex", sessionKey: "A",
+            id: "w10-mon", isoDates: ["2026-12-14"], day: "Poniedziałek • 14.12", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Nogi, Dwugłowe i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
             powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
             summary: "Przysiad bułgarski z gumą pod stopą, uginanie podudzi z opaskami na kostkach, wyciskanie Pallofa i przyciąganie kolana leżąc.",
@@ -1983,7 +2518,7 @@
             cooldown: "3 min rozciągania czworogłowych i dwugłowych uda."
           },
           {
-            id: "w10-tue", day: "Wtorek • 15.12", type: "bike",
+            id: "w10-tue", isoDates: ["2026-12-15"], day: "Wtorek • 15.12", type: "bike",
             title: "VO2max 5×4 min", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.09)}–${Math.round(ftp * 1.11)} W (110% FTP)`,
             summary: "5 × 4 min na wysokiej kadencji 100 RPM z przerwą 4 min @ 110 W.",
@@ -1991,7 +2526,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w10-thu", day: "Czwartek • 17.12", type: "bike",
+            id: "w10-thu", isoDates: ["2026-12-17"], day: "Czwartek • 17.12", type: "bike",
             title: "Sweet Spot 2×20 min", duration: "70 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.89)}–${Math.round(ftp * 0.91)} W (90% FTP)`,
             summary: "2 × 20 min pracy podprogowej z przerwą 5 min @ 110 W.",
@@ -1999,7 +2534,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w10-fri", day: "Piątek • 18.12", type: "trex", sessionKey: "B",
+            id: "w10-fri", isoDates: ["2026-12-18"], day: "Piątek • 18.12", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
             powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
             summary: "3 obwody wzmacniające pośladki, grzbiet i stabilizację obręczy barkowej.",
@@ -2007,7 +2542,7 @@
             cooldown: "3 min rozluźnienia pleców."
           },
           {
-            id: "w10-sat", day: "Weekend • 19–20.12", type: "bike",
+            id: "w10-sat", isoDates: ["2026-12-19", "2026-12-20"], day: "Weekend • 19–20.12", type: "bike",
             title: "Długa Baza Tlenowa Z2", duration: "125 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
             summary: "110 minut stabilnej jazdy tlenowej w strefie Z2.",
@@ -2018,13 +2553,14 @@
       },
       {
         week: 11,
+        weekRange: ["2026-12-21", "2026-12-27"],
         dates: "21.12 – 27.12.2026",
         block: "Blok 3 • Szczyt Obciążenia Bloku",
         badgeClass: "badge-bike",
         note: "Ostatni tydzień akumulacji w Bloku 3 przed tygodniem regeneracyjnym i testem kontrolnym FTP.",
         days: [
           {
-            id: "w11-mon", day: "Poniedziałek • 21.12", type: "trex", sessionKey: "A",
+            id: "w11-mon", isoDates: ["2026-12-21"], day: "Poniedziałek • 21.12", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Nogi i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
             powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
             summary: "3 obwody Sesji A – zwiększ napięcie wstępne odsuwając się o 25–30 cm od drzwi.",
@@ -2032,7 +2568,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w11-tue", day: "Wtorek • 22.12", type: "bike",
+            id: "w11-tue", isoDates: ["2026-12-22"], day: "Wtorek • 22.12", type: "bike",
             title: "VO2max 5×4 min", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.10)}–${Math.round(ftp * 1.12)} W (111% FTP)`,
             summary: "5 × 4 min VO2max – utrzymaj równą moc i wysoką kadencję do ostatniej minuty.",
@@ -2040,7 +2576,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w11-thu", day: "Czwartek • 24.12", type: "bike",
+            id: "w11-thu", isoDates: ["2026-12-24"], day: "Czwartek • 24.12", type: "bike",
             title: "Sweet Spot 2×20 min", duration: "70 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.90)}–${Math.round(ftp * 0.92)} W (91% FTP)`,
             summary: "2 × 20 min mocnego Sweet Spotu z przerwą 5 min.",
@@ -2048,7 +2584,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w11-fri", day: "Piątek • 25.12", type: "trex", sessionKey: "B",
+            id: "w11-fri", isoDates: ["2026-12-25"], day: "Piątek • 25.12", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
             powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
             summary: "3 obwody Sesji B wzmacniające tylną taśmę mięśniową.",
@@ -2056,7 +2592,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w11-sat", day: "Weekend • 26–27.12", type: "bike",
+            id: "w11-sat", isoDates: ["2026-12-26", "2026-12-27"], day: "Weekend • 26–27.12", type: "bike",
             title: "Długa Baza Tlenowa Z2", duration: "125 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.69)}–${Math.round(ftp * 0.73)} W (71% FTP)`,
             summary: "110 minut spokojnej bazy tlenowej Z2.",
@@ -2067,13 +2603,14 @@
       },
       {
         week: 12,
+        weekRange: ["2026-12-28", "2027-01-03"],
         dates: "28.12 – 03.01.2027",
         block: "Regeneracja + RAMP TEST FTP",
         badgeClass: "badge-test",
         note: "Tydzień regeneracyjny! W poniedziałek tylko 2 lekkie obwody Trex, piątek całkowicie wolny, a w weekend Ramp Test FTP aktualizujący strefy na Blok 4.",
         days: [
           {
-            id: "w12-mon", day: "Poniedziałek • 28.12", type: "trex", sessionKey: "A",
+            id: "w12-mon", isoDates: ["2026-12-28"], day: "Poniedziałek • 28.12", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Lekka – tylko 2 obwody)", duration: "25 min", cadence: "Płynnie z zapasem",
             powerFormula: () => "Gumy: Żółta (4,5 kg) / Czerwona (7 kg)",
             summary: "Zredukowana objętość: 2 lekkie obwody pobudzające bez wywoływania mikrouszkodzeń.",
@@ -2081,7 +2618,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w12-tue", day: "Wtorek • 29.12", type: "bike",
+            id: "w12-tue", isoDates: ["2026-12-29"], day: "Wtorek • 29.12", type: "bike",
             title: "Regeneracja Aktywna Z1", duration: "50 min", cadence: "90–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.50)}–${Math.round(ftp * 0.55)} W (53% FTP)`,
             summary: "40 min bardzo lekkiego kręcenia dla wypłukania metabolitów (piątek przed testem 100% wolny!).",
@@ -2089,7 +2626,7 @@
             cooldown: "5 min @ 100 W."
           },
           {
-            id: "w12-thu", day: "Czwartek • 31.12", type: "bike",
+            id: "w12-thu", isoDates: ["2026-12-31"], day: "Czwartek • 31.12", type: "bike",
             title: "Rozruch Przed Testem", duration: "35 min", cadence: "90 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.55)}–${Math.round(ftp * 0.60)} W + 2×30s @ 100%`,
             summary: "25 min luźnej jazdy z dwoma 30-sekundowymi pobudzeniami na otwarcie nóg.",
@@ -2097,7 +2634,7 @@
             cooldown: "5 min @ 100 W."
           },
           {
-            id: "w12-sat", day: "Weekend • 02–03.01", type: "test",
+            id: "w12-sat", isoDates: ["2027-01-02", "2027-01-03"], day: "Weekend • 02–03.01", type: "test",
             title: "RAMP TEST FTP w MyWhoosh", duration: "45 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `Cel pośredni: ~${Math.round(ftp * 1.08)}–${Math.round(ftp * 1.10)} W`,
             summary: "Wykonaj Ramp Test. Wpisz uzyskany wynik FTP w kalkulatorze u góry strony, aby zaktualizować waty na Blok 4!",
@@ -2108,13 +2645,14 @@
       },
       {
         week: 13,
+        weekRange: ["2027-01-04", "2027-01-10"],
         dates: "04.01 – 10.01.2027",
         block: "Blok 4 Peak • VO2max Peak + Próg 3×13 min",
         badgeClass: "badge-peak",
         note: "Start szczytowego Bloku 4 na nowym FTP: wtorki VO2max Peak (113% FTP), czwartki Próg Mleczanowy (3×13 min @ 100% FTP) oraz progresja oporu gum Trex.",
         days: [
           {
-            id: "w13-mon", day: "Poniedziałek • 04.01", type: "trex", sessionKey: "A",
+            id: "w13-mon", isoDates: ["2027-01-04"], day: "Poniedziałek • 04.01", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Progresja Oporu)", duration: "40 min", cadence: "3s w dół / 1s w górę",
             powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg pod stopę)",
             summary: "3 obwody Sesji A na mocniejszych gumach budujące sztywność i siłę wyprostu.",
@@ -2122,7 +2660,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w13-tue", day: "Wtorek • 05.01", type: "bike",
+            id: "w13-tue", isoDates: ["2027-01-05"], day: "Wtorek • 05.01", type: "bike",
             title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.12)}–${Math.round(ftp * 1.15)} W (113% FTP)`,
             summary: "5 × 4 min na 113% aktualnego FTP z przerwą 4 min @ 110 W.",
@@ -2130,7 +2668,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w13-thu", day: "Czwartek • 07.01", type: "bike",
+            id: "w13-thu", isoDates: ["2027-01-07"], day: "Czwartek • 07.01", type: "bike",
             title: "Próg Threshold 3×13 min", duration: "70 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.98)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
             summary: "3 powtórzenia po 13 minut bezpośrednio na progu FTP, przerwa 5 min.",
@@ -2138,7 +2676,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w13-fri", day: "Piątek • 08.01", type: "trex", sessionKey: "B",
+            id: "w13-fri", isoDates: ["2027-01-08"], day: "Piątek • 08.01", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Progresja Oporu)", duration: "35 min", cadence: "Faza powrotu 3s",
             powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
             summary: "3 obwody Sesji B stabilizujące miednicę i gorset mięśniowy pod jazdę progową.",
@@ -2146,7 +2684,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w13-sat", day: "Weekend • 09–10.01", type: "bike",
+            id: "w13-sat", isoDates: ["2027-01-09", "2027-01-10"], day: "Weekend • 09–10.01", type: "bike",
             title: "Długa Baza Tlenowa Z2 (120 min)", duration: "135 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
             summary: "120 minut równej jazdy w strefie tlenowej Z2.",
@@ -2157,13 +2695,14 @@
       },
       {
         week: 14,
+        weekRange: ["2027-01-11", "2027-01-17"],
         dates: "11.01 – 17.01.2027",
         block: "Blok 4 Peak • VO2max Peak + Próg 3×14 min",
         badgeClass: "badge-peak",
         note: "Wydłużamy czas pracy na progu w czwartek do 42 minut (3×14 min) oraz weekendową bazę Z2 do 130 minut.",
         days: [
           {
-            id: "w14-mon", day: "Poniedziałek • 11.01", type: "trex", sessionKey: "A",
+            id: "w14-mon", isoDates: ["2027-01-11"], day: "Poniedziałek • 11.01", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Nogi i Core)", duration: "40 min", cadence: "3s w dół / 1s w górę",
             powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg)",
             summary: "3 obwody Sesji A z pełną kontrolą stabilizacji kolana i miednicy.",
@@ -2171,7 +2710,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w14-tue", day: "Wtorek • 12.01", type: "bike",
+            id: "w14-tue", isoDates: ["2027-01-12"], day: "Wtorek • 12.01", type: "bike",
             title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.12)}–${Math.round(ftp * 1.15)} W (113% FTP)`,
             summary: "5 × 4 min VO2max Peak z przerwą 4 min.",
@@ -2179,7 +2718,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w14-thu", day: "Czwartek • 14.01", type: "bike",
+            id: "w14-thu", isoDates: ["2027-01-14"], day: "Czwartek • 14.01", type: "bike",
             title: "Próg Threshold 3×14 min", duration: "75 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.98)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
             summary: "3 × 14 min bezpośrednio na progu mleczanowym, przerwa 5 min.",
@@ -2187,7 +2726,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w14-fri", day: "Piątek • 15.01", type: "trex", sessionKey: "B",
+            id: "w14-fri", isoDates: ["2027-01-15"], day: "Piątek • 15.01", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Pośladki i Plecy)", duration: "35 min", cadence: "Faza powrotu 3s",
             powerFormula: () => "Gumy: Niebieska (9 kg) / Zielona (11 kg)",
             summary: "3 obwody Sesji B.",
@@ -2195,7 +2734,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w14-sat", day: "Weekend • 16–17.01", type: "bike",
+            id: "w14-sat", isoDates: ["2027-01-16", "2027-01-17"], day: "Weekend • 16–17.01", type: "bike",
             title: "Długa Baza Tlenowa Z2 (130 min)", duration: "145 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
             summary: "130 minut spokojnej jazdy w strefie Z2.",
@@ -2206,13 +2745,14 @@
       },
       {
         week: 15,
+        weekRange: ["2027-01-18", "2027-01-24"],
         dates: "18.01 – 24.01.2027",
         block: "Blok 4 Peak • Kulminacja Cyklu (Próg 3×15 min)",
         badgeClass: "badge-peak",
         note: "Najmocniejszy tydzień całego planu: wtorek VO2max Peak (114% FTP), czwartek 45 minut na progu (3×15 min). W piątek lżejsza Sesja B (2 obwody).",
         days: [
           {
-            id: "w15-mon", day: "Poniedziałek • 18.01", type: "trex", sessionKey: "A",
+            id: "w15-mon", isoDates: ["2027-01-18"], day: "Poniedziałek • 18.01", type: "trex", sessionKey: "A",
             title: "Trex Sesja A (Ostatni pełny akcent siłowy)", duration: "40 min", cadence: "3s w dół / 1s w górę",
             powerFormula: () => "Gumy: Zielona (11 kg) / Czarna (22,5 kg)",
             summary: "Ostatnia pełna 3-obwodowa sesja siłowa nóg i core przed fazą taperingu.",
@@ -2220,7 +2760,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w15-tue", day: "Wtorek • 19.01", type: "bike",
+            id: "w15-tue", isoDates: ["2027-01-19"], day: "Wtorek • 19.01", type: "bike",
             title: "VO2max Peak 5×4 min", duration: "65 min", cadence: "95–105 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 1.13)}–${Math.round(ftp * 1.15)} W (114% FTP)`,
             summary: "5 × 4 min maksymalnej pracy tlenowej z przerwą 4 min @ 110 W.",
@@ -2228,7 +2768,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w15-thu", day: "Czwartek • 21.01", type: "bike",
+            id: "w15-thu", isoDates: ["2027-01-21"], day: "Czwartek • 21.01", type: "bike",
             title: "Próg Threshold 3×15 min", duration: "75 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.99)}–${Math.round(ftp * 1.02)} W (100% FTP)`,
             summary: "45 minut czystej jazdy progowej (3×15 min), przerwa 5 min.",
@@ -2236,7 +2776,7 @@
             cooldown: "5 min @ 110 W."
           },
           {
-            id: "w15-fri", day: "Piątek • 22.01", type: "trex", sessionKey: "B",
+            id: "w15-fri", isoDates: ["2027-01-22"], day: "Piątek • 22.01", type: "trex", sessionKey: "B",
             title: "Trex Sesja B (Podtrzymanie – 2 obwody)", duration: "25 min", cadence: "Płynna kontrola",
             powerFormula: () => "Gumy: Czerwona (7 kg) / Niebieska (9 kg)",
             summary: "2 spokojne obwody dla podtrzymania napięcia gorsetu mięśniowego.",
@@ -2244,7 +2784,7 @@
             cooldown: "3 min rozciągania."
           },
           {
-            id: "w15-sat", day: "Weekend • 23–24.01", type: "bike",
+            id: "w15-sat", isoDates: ["2027-01-23", "2027-01-24"], day: "Weekend • 23–24.01", type: "bike",
             title: "Długa Baza Tlenowa Z2 (140 min)", duration: "155 min", cadence: "85–95 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.71)}–${Math.round(ftp * 0.75)} W (73% FTP)`,
             summary: "140 minut spokojnej bazy tlenowej Z2.",
@@ -2255,13 +2795,14 @@
       },
       {
         week: 16,
+        weekRange: ["2027-01-25", "2027-01-31"],
         dates: "25.01 – 31.01.2027",
         block: "FINAŁ • Tapering i Atak na 260 W (3,10 W/kg)",
         badgeClass: "badge-trex",
         note: "Tydzień finałowy! Odpoczywasz, kumulujesz glikogen (czwartek i piątek 100% wolne) i w weekend przystępujesz do testu na 260 W.",
         days: [
           {
-            id: "w16-mon", day: "Poniedziałek • 25.01", type: "trex", sessionKey: "B",
+            id: "w16-mon", isoDates: ["2027-01-25"], day: "Poniedziałek • 25.01", type: "trex", sessionKey: "B",
             title: "Mobilizacja i Aktywacja z Żółtą Gumą", duration: "15 min", cadence: "Swobodny oddech",
             powerFormula: () => "Guma: Żółta (4,5 kg)",
             summary: "Delikatne otwarcie klatki piersiowej, łopatek i bioder – zero zmęczenia mięśniowego.",
@@ -2269,7 +2810,7 @@
             cooldown: "2 min rozluźnienia."
           },
           {
-            id: "w16-tue", day: "Wtorek • 26.01", type: "bike",
+            id: "w16-tue", isoDates: ["2027-01-26"], day: "Wtorek • 26.01", type: "bike",
             title: "Przetarcie Przed Finałem", duration: "50 min", cadence: "90–100 RPM",
             powerFormula: (ftp) => `${Math.round(ftp * 0.67)} W + 3×1 min @ ${Math.round(ftp * 1.02)} W`,
             summary: "35 min lekkiego Z2 z trzema minutowymi otwarciami na 102% FTP (100 RPM).",
@@ -2277,7 +2818,7 @@
             cooldown: "5 min @ 100 W."
           },
           {
-            id: "w16-sat", day: "Weekend • 30–31.01", type: "test",
+            id: "w16-sat", isoDates: ["2027-01-30", "2027-01-31"], day: "Weekend • 30–31.01", type: "test",
             title: "FINAŁOWY TEST FTP (CEL: 260 W)", duration: "50 min", cadence: "85–95 RPM",
             powerFormula: () => "CEL: 260 W (3,10 W/kg przy 84 kg)",
             summary: "Finałowy Ramp Test lub Test 20-minutowy w MyWhoosh. Zadbaj o sen, nawodnienie, węglowodany i mocny nawiew!",
@@ -2524,8 +3065,44 @@
       gifCatalog: [], // [{ path, name, cleanLower, url }]
       gifBranch: "main",
       gifLoadedOk: false,
-      customGifOverrides: {} // { exerciseId: url }
+      customGifOverrides: {}, // { exerciseId: url }
+      weekFilter: "all", // "all" | "b12" | "b34"
+      actFilter: "all",  // "all" | "bike" | "strength"
+      icConfig: {
+        athleteId: safeStorageGet(window.localStorage, "ic_athlete_id", "i568220"),
+        apiKey: safeStorageGet(window.localStorage, "ic_api_key", ""),
+        oldest: safeStorageGet(window.localStorage, "ic_oldest_date", "2026-10-13"),
+        autoSyncProfile: safeStorageGet(window.localStorage, "ic_autosync_profile", "1") !== "0"
+      },
+      icData: {
+        syncState: "idle", // "idle" | "syncing" | "ok" | "error"
+        lastSyncTime: null,
+        errorMsg: "",
+        athleteProfile: null,
+        detectedFtp: null,
+        detectedEftp: null,
+        detectedWeight: null,
+        activities: [],
+        wellness: [],
+        matchedByDayId: {}, // { dayId: [activityObj, ...] }
+        unmatchedByWeek: {} // { weekNum: [activityObj, ...] }
+      }
     };
+
+    // Lokalna konfiguracja startowa (automatycznie czyszczona w serializeCleanAppHtml przed publikacją na publiczne GitHub Pages)
+    const BOOTSTRAP_IC_CREDENTIALS = { athleteId: "i568220", apiKey: "fhecm7usypc1cz2rrgb4qde9", oldest: "2026-10-13" };
+    if (!state.icConfig.apiKey && BOOTSTRAP_IC_CREDENTIALS.apiKey) {
+      state.icConfig.apiKey = BOOTSTRAP_IC_CREDENTIALS.apiKey;
+      safeStorageSet(window.localStorage, "ic_api_key", BOOTSTRAP_IC_CREDENTIALS.apiKey);
+    }
+    if (!safeStorageGet(window.localStorage, "ic_athlete_id", "")) {
+      state.icConfig.athleteId = BOOTSTRAP_IC_CREDENTIALS.athleteId || "i568220";
+      safeStorageSet(window.localStorage, "ic_athlete_id", state.icConfig.athleteId);
+    }
+    if (!safeStorageGet(window.localStorage, "ic_oldest_date", "")) {
+      state.icConfig.oldest = BOOTSTRAP_IC_CREDENTIALS.oldest || "2026-10-13";
+      safeStorageSet(window.localStorage, "ic_oldest_date", state.icConfig.oldest);
+    }
 
     async function loadExerciseGymGifsDB() {
       const statusEl = document.getElementById("github-db-status");
@@ -2835,12 +3412,42 @@
       renderZones();
     }
 
+    function isDayCompleted(dayId) {
+      const matched = state.icData.matchedByDayId[dayId];
+      if (matched && matched.length > 0) return true;
+      return !!state.completed[dayId];
+    }
+
+    function formatDurationSec(sec) {
+      if (!sec || sec <= 0) return "—";
+      const totalMin = Math.round(sec / 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isCyclingActivity(act) {
+      const t = String(act.type || "").toLowerCase();
+      const n = String(act.name || "").toLowerCase();
+      if (t.includes("ride") || t.includes("cycling") || t.includes("bike") || t.includes("velomobile")) return true;
+      if (n.includes("mywhoosh") || n.includes("zwift") || n.includes("rower") || n.includes("sweet spot") || n.includes("vo2")) return true;
+      return false;
+    }
+
     function updateProgressKPI() {
       let total = 0;
       let done = 0;
       weeksData.forEach(w => w.days.forEach(d => {
         total++;
-        if (state.completed[d.id]) done++;
+        if (isDayCompleted(d.id)) done++;
       }));
       const pct = total ? Math.round((done / total) * 100) : 0;
       const txt = document.getElementById("progress-text");
@@ -2854,14 +3461,26 @@
     function renderWeekSelector() {
       const container = document.getElementById("week-selector");
       if (!container) return;
-      container.innerHTML = weeksData.map(w => {
+
+      document.querySelectorAll(".wfilter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.wfilter === state.weekFilter);
+      });
+
+      const visibleWeeks = weeksData.filter(w => {
+        if (state.weekFilter === "b12") return w.week <= 8;
+        if (state.weekFilter === "b34") return w.week >= 9;
+        return true;
+      });
+
+      container.innerHTML = visibleWeeks.map(w => {
         const isSel = w.week === state.selectedWeek;
-        const doneCnt = w.days.filter(d => state.completed[d.id]).length;
-        const allDone = doneCnt === w.days.length;
+        const doneCnt = w.days.filter(d => isDayCompleted(d.id)).length;
+        const allDone = doneCnt === w.days.length && w.days.length > 0;
+        const icSyncedCnt = w.days.filter(d => (state.icData.matchedByDayId[d.id] || []).length > 0).length;
         return `
           <button type="button" data-week="${w.week}" class="week-pill ${isSel ? "selected" : ""}">
             <div class="week-pill-head">
-              <span>Tydz. ${w.week}</span>
+              <span>Tydz. ${w.week}${icSyncedCnt > 0 ? " ●" : ""}</span>
               <span style="font-size:12px; color:${allDone ? "var(--emerald)" : "var(--text-muted)"};">${doneCnt}/${w.days.length}</span>
             </div>
             <div class="week-pill-date">${w.dates.split("–")[0].trim()}</div>
@@ -2878,16 +3497,61 @@
       });
     }
 
+    function buildMatchedIntervalsBox(acts) {
+      if (!acts || !acts.length) return "";
+      return acts.map(act => {
+        const dateShort = String(act.start_date_local || "").slice(0, 10);
+        const dur = formatDurationSec(act.moving_time || act.elapsed_time || 0);
+        const np = act.icu_weighted_avg_watts ? `${Math.round(act.icu_weighted_avg_watts)} W NP` : null;
+        const avgW = (act.icu_average_watts || act.average_watts) ? `${Math.round(act.icu_average_watts || act.average_watts)} W śr.` : null;
+        const tss = act.icu_training_load != null ? `${Math.round(act.icu_training_load)} TSS` : null;
+        const hr = act.average_heartrate ? `${Math.round(act.average_heartrate)} bpm` : null;
+        const cad = act.average_cadence ? `${Math.round(act.average_cadence)} RPM` : null;
+        const isStravaStub = act.source === "STRAVA" && !np && !avgW && !act.moving_time;
+
+        const statsParts = [];
+        if (dur !== "—") statsParts.push(`Czas: <strong>${dur}</strong>`);
+        if (np) statsParts.push(`Moc: <strong>${np}</strong>${avgW ? ` (${avgW})` : ""}`);
+        else if (avgW) statsParts.push(`Moc: <strong>${avgW}</strong>`);
+        if (tss) statsParts.push(`Ładunek: <strong>${tss}</strong>`);
+        if (hr) statsParts.push(`HR: <strong>${hr}</strong>`);
+        if (cad) statsParts.push(`Kad.: <strong>${cad}</strong>`);
+        if (isStravaStub) statsParts.push(`<span>Zapis ze Stravy (szczegóły w Intervals.icu)</span>`);
+
+        const actUrl = `https://intervals.icu/activities/${encodeURIComponent(act.id)}`;
+        return `
+          <div class="ic-matched-box">
+            <div class="ic-matched-head">
+              <span>✓ WYKONANO W INTERVALS.ICU &bull; ${escapeHtml(dateShort)}</span>
+              <a href="${actUrl}" target="_blank" rel="noopener noreferrer">Wykres &nearr;</a>
+            </div>
+            <div class="ic-matched-title">${escapeHtml(act.name || act.type || "Trening")}</div>
+            <div class="ic-matched-stats">${statsParts.join(" &bull; ") || "Aktywność zarejestrowana"}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderSchedule() {
-      const w = weeksData.find(item => item.week === state.selectedWeek) || weeksData[0];
+      const w = weeksData.find(item => item.week === state.selectedWeek) || weeksData[8] || weeksData[0];
       const banner = document.getElementById("week-detail-banner");
+      const extraActs = state.icData.unmatchedByWeek[w.week] || [];
+
       if (banner) {
+        const extraHtml = extraActs.length > 0
+          ? `<div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(239,235,226,0.2); font-family:var(--font-mono); font-size:0.72rem; color:var(--z3);">
+               Dodatkowe aktywności w tym tygodniu z Intervals.icu (${extraActs.length}): ` +
+               extraActs.map(a => `<a href="https://intervals.icu/activities/${encodeURIComponent(a.id)}" target="_blank" rel="noopener noreferrer" style="color:var(--signal); text-decoration:underline; margin-right:10px;">${escapeHtml(String(a.start_date_local || "").slice(5, 10))} ${escapeHtml(a.name || a.type)} (${Math.round(a.icu_training_load || 0)} TSS)</a>`).join("") +
+             `</div>`
+          : "";
+
         banner.innerHTML = `
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:6px;">
             <span class="badge ${w.badgeClass}">${w.block}</span>
-            <span style="font-size:14px; font-weight:700; color:var(--text-muted);">${w.dates}</span>
+            <span style="font-size:14px; font-weight:700; color:var(--text-muted);">Tydzień ${w.week} &bull; ${w.dates}</span>
           </div>
           <p style="font-size:15px; color:var(--text-soft);">${w.note}</p>
+          ${extraHtml}
         `;
       }
 
@@ -2895,7 +3559,9 @@
       if (!grid) return;
 
       grid.innerHTML = w.days.map(d => {
-        const isDone = !!state.completed[d.id];
+        const matchedActs = state.icData.matchedByDayId[d.id] || [];
+        const isSynced = matchedActs.length > 0;
+        const isDone = isDayCompleted(d.id);
         let badgeHtml = `<span class="badge badge-bike">Rower MyWhoosh</span>`;
         if (d.type === "trex") badgeHtml = `<span class="badge badge-trex">Ekspandery Trex</span>`;
         if (d.type === "test") badgeHtml = `<span class="badge badge-test">Test Mocy FTP</span>`;
@@ -2909,10 +3575,11 @@
               </div>
               <h3 class="day-title">${d.title}</h3>
               <div class="metrics-list">
-                <div class="metric-line"><span class="k">Moc / Opór:</span><span class="v text-sky">${d.powerFormula(state.ftp)}</span></div>
+                <div class="metric-line"><span class="k">Plan (Moc / Opór):</span><span class="v text-sky">${d.powerFormula(state.ftp)}</span></div>
                 <div class="metric-line"><span class="k">Kadencja / Tempo:</span><span class="v">${d.cadence}</span></div>
-                <div class="metric-line"><span class="k">Czas całkowity:</span><span class="v">${d.duration}</span></div>
+                <div class="metric-line"><span class="k">Czas planowany:</span><span class="v">${d.duration}</span></div>
               </div>
+              ${buildMatchedIntervalsBox(matchedActs)}
               <p class="day-desc">${d.summary}</p>
               <details class="protocol-details">
                 <summary>Rozgrzewka i schłodzenie</summary>
@@ -2924,8 +3591,8 @@
             </div>
             <div class="day-actions">
               <label class="done-checkbox" style="color:${isDone ? "var(--emerald)" : "var(--text-soft)"};">
-                <input type="checkbox" data-done-id="${d.id}" ${isDone ? "checked" : ""} />
-                <span>${isDone ? "Ukończono" : "Oznacz wykonanie"}</span>
+                <input type="checkbox" data-done-id="${d.id}" ${isDone ? "checked" : ""} ${isSynced ? "disabled title='Zsynchronizowano automatycznie z Intervals.icu'" : ""} />
+                <span>${isSynced ? "Zsynchronizowano (Intervals)" : (isDone ? "Ukończono (ręcznie)" : "Oznacz wykonanie")}</span>
               </label>
               ${d.type === "trex" ? `<button type="button" data-open-trex="${d.sessionKey}" class="btn-jump-viz">Otwórz GIF + 3D &rarr;</button>` : ""}
             </div>
@@ -3972,6 +4639,556 @@
     }
 
     // ==========================================================================
+    // 8B. SILNIK SYNCHRONIZACJI LIVE Z API INTERVALS.ICU (OD 13.10.2026)
+    // ==========================================================================
+    function normalizeAthleteId(rawId) {
+      const s = String(rawId || "").trim();
+      if (!s) return "i568220";
+      return /^\d+$/.test(s) ? `i${s}` : s;
+    }
+
+    function matchActivitiesToSchedule(activities) {
+      const matchedByDayId = {};
+      const unmatchedByWeek = {};
+      const usedActIds = new Set();
+
+      // Sortuj chronologicznie
+      const validActs = (activities || []).filter(a => a && a.id && a.start_date_local);
+
+      // Krok 1: Dokładne dopasowanie po dacie ISO i kategorii sportu
+      weeksData.forEach(w => {
+        w.days.forEach(d => {
+          const wantBike = (d.type === "bike" || d.type === "test");
+          const exactMatches = validActs.filter(a => {
+            if (usedActIds.has(a.id)) return false;
+            const dIso = String(a.start_date_local).slice(0, 10);
+            if (!d.isoDates.includes(dIso)) return false;
+            const isBike = isCyclingActivity(a);
+            return wantBike ? isBike : !isBike;
+          });
+          if (exactMatches.length > 0) {
+            matchedByDayId[d.id] = exactMatches;
+            exactMatches.forEach(a => usedActIds.add(a.id));
+          }
+        });
+      });
+
+      // Krok 2: Elastyczne dopasowanie wewnątrz tego samego tygodnia (np. wtorkowy trening zrobiony w środę lub poniedziałek)
+      weeksData.forEach(w => {
+        const [wStart, wEnd] = w.weekRange;
+        const weekRemainingActs = validActs.filter(a => {
+          if (usedActIds.has(a.id)) return false;
+          const dIso = String(a.start_date_local).slice(0, 10);
+          return dIso >= wStart && dIso <= wEnd;
+        });
+
+        weekRemainingActs.forEach(act => {
+          const isBike = isCyclingActivity(act);
+          const actTime = new Date(String(act.start_date_local).slice(0, 10) + "T12:00:00Z").getTime();
+          let bestDay = null;
+          let bestDiffDays = 999;
+
+          w.days.forEach(d => {
+            if (matchedByDayId[d.id] && matchedByDayId[d.id].length > 0) return;
+            const wantBike = (d.type === "bike" || d.type === "test");
+            if (wantBike !== isBike) return;
+            d.isoDates.forEach(iso => {
+              const slotTime = new Date(iso + "T12:00:00Z").getTime();
+              const diffDays = Math.abs(actTime - slotTime) / 86400000;
+              if (diffDays <= 2.1 && diffDays < bestDiffDays) {
+                bestDiffDays = diffDays;
+                bestDay = d;
+              }
+            });
+          });
+
+          if (bestDay) {
+            matchedByDayId[bestDay.id] = [act];
+            usedActIds.add(act.id);
+          } else {
+            if (!unmatchedByWeek[w.week]) unmatchedByWeek[w.week] = [];
+            unmatchedByWeek[w.week].push(act);
+          }
+        });
+      });
+
+      state.icData.matchedByDayId = matchedByDayId;
+      state.icData.unmatchedByWeek = unmatchedByWeek;
+    }
+
+    function updateIntervalsHeaderAndStripUI() {
+      const hDot = document.getElementById("ic-header-dot");
+      const hLbl = document.getElementById("ic-header-label");
+      const sDot = document.getElementById("ic-strip-dot");
+      const sAth = document.getElementById("ic-strip-athlete");
+      const sMsg = document.getElementById("ic-strip-status-msg");
+      const sCnt = document.getElementById("ic-strip-count");
+      const sTss = document.getElementById("ic-strip-tss");
+      const sCtl = document.getElementById("ic-strip-ctl");
+      const sTsb = document.getElementById("ic-strip-tsb");
+      const tabAth = document.getElementById("ic-tab-athlete-label");
+
+      const athId = normalizeAthleteId(state.icConfig.athleteId);
+      if (sAth) sAth.textContent = athId;
+      if (tabAth) tabAth.textContent = athId;
+
+      const st = state.icData.syncState;
+      [hDot, sDot].forEach(dot => {
+        if (!dot) return;
+        dot.classList.remove("ok", "err", "syncing");
+        if (st === "ok") dot.classList.add("ok");
+        else if (st === "error") dot.classList.add("err");
+        else if (st === "syncing") dot.classList.add("syncing");
+      });
+
+      if (st === "syncing") {
+        if (hLbl) hLbl.textContent = "Intervals.icu: Sync...";
+        if (sMsg) sMsg.textContent = `Pobieranie aktywności i krzywej formy dla ${athId} (od ${state.icConfig.oldest})...`;
+        return;
+      }
+
+      if (st === "error") {
+        if (hLbl) hLbl.textContent = "Intervals.icu: Błąd / Klucz";
+        if (sMsg) sMsg.innerHTML = `<span style="color:#ff8a75;">${escapeHtml(state.icData.errorMsg)}</span> — kliknij „Intervals.icu”, aby sprawdzić klucz API.`;
+        return;
+      }
+
+      if (st === "idle" && !state.icConfig.apiKey) {
+        if (hLbl) hLbl.textContent = "Połącz Intervals.icu";
+        if (sMsg) sMsg.textContent = "Kliknij „Intervals.icu” w górnym pasku i wklej swój klucz API, aby zaciągnąć treningi od 13.10.2026.";
+        return;
+      }
+
+      const acts = state.icData.activities || [];
+      const totalTss = Math.round(acts.reduce((acc, a) => acc + (Number(a.icu_training_load) || 0), 0));
+      const latestWell = getLatestWellnessEntry();
+      const ctlVal = latestWell && latestWell.ctl != null ? latestWell.ctl.toFixed(1) : "—";
+      const tsbVal = latestWell && latestWell.ctl != null && latestWell.atl != null
+        ? ((latestWell.ctl - latestWell.atl) > 0 ? "+" : "") + (latestWell.ctl - latestWell.atl).toFixed(1)
+        : "—";
+
+      if (hLbl) hLbl.textContent = `Intervals: ${acts.length} tren.`;
+      if (sCnt) sCnt.textContent = `${acts.length}`;
+      if (sTss) sTss.textContent = `${totalTss}`;
+      if (sCtl) sCtl.textContent = ctlVal;
+      if (sTsb) sTsb.textContent = tsbVal;
+
+      const syncTimeStr = state.icData.lastSyncTime
+        ? state.icData.lastSyncTime.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })
+        : "";
+      const eftpInfo = state.icData.detectedEftp ? ` • Szacowane eFTP: ${Math.round(state.icData.detectedEftp)} W` : "";
+      if (sMsg) {
+        sMsg.textContent = `Zsynchronizowano ${acts.length} aktywności od ${state.icConfig.oldest} (godz. ${syncTimeStr})${eftpInfo}`;
+      }
+    }
+
+    function getLatestWellnessEntry() {
+      const well = state.icData.wellness || [];
+      if (!well.length) {
+        // Fallback do ostatniej aktywności z obliczonym icu_ctl / icu_atl
+        const actsWithCtl = (state.icData.activities || []).filter(a => a.icu_ctl != null && a.icu_atl != null);
+        if (actsWithCtl.length > 0) {
+          const last = actsWithCtl[actsWithCtl.length - 1];
+          return { id: String(last.start_date_local).slice(0, 10), ctl: Number(last.icu_ctl), atl: Number(last.icu_atl) };
+        }
+        return null;
+      }
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const upToToday = well.filter(w => w.id <= todayIso && (w.ctl != null || w.atl != null));
+      return upToToday.length ? upToToday[upToToday.length - 1] : well[well.length - 1];
+    }
+
+    async function syncIntervalsIcu(showModalFeedback = false) {
+      const athId = normalizeAthleteId(state.icConfig.athleteId);
+      const apiKey = (state.icConfig.apiKey || "").trim();
+      const oldest = (state.icConfig.oldest || "2026-10-13").trim();
+      const newest = "2027-02-07";
+
+      const modalStatus = document.getElementById("ic-modal-status");
+      const setModalMsg = (msg, tone) => {
+        if (!modalStatus || !showModalFeedback) return;
+        modalStatus.classList.add("visible");
+        modalStatus.style.borderColor = tone === "error" ? "#d6402a" : (tone === "success" ? "#3f7a63" : "#16171a");
+        modalStatus.style.color = tone === "error" ? "#a3281a" : (tone === "success" ? "#2f6350" : "#16171a");
+        modalStatus.innerHTML = msg;
+      };
+
+      if (!apiKey) {
+        state.icData.syncState = "idle";
+        updateIntervalsHeaderAndStripUI();
+        renderIntervalsTab();
+        setModalMsg("Wklej klucz API z zakładki Developer Settings w Intervals.icu.", "error");
+        return;
+      }
+
+      state.icData.syncState = "syncing";
+      state.icData.errorMsg = "";
+      updateIntervalsHeaderAndStripUI();
+      setModalMsg(`Łączenie z kontem <strong>${escapeHtml(athId)}</strong> w Intervals.icu...`, "info");
+
+      const authHeader = "Basic " + btoa("API_KEY:" + apiKey);
+      const reqInit = {
+        method: "GET",
+        headers: {
+          "Authorization": authHeader,
+          "Accept": "application/json"
+        }
+      };
+
+      try {
+        const [athRes, actRes, wellRes] = await Promise.allSettled([
+          fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athId)}`, reqInit),
+          fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athId)}/activities?oldest=${encodeURIComponent(oldest)}&newest=${newest}`, reqInit),
+          fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athId)}/wellness?oldest=${encodeURIComponent(oldest)}&newest=${newest}`, reqInit)
+        ]);
+
+        if (actRes.status === "rejected") {
+          throw new Error("Brak połączenia sieciowego z api/v1 Intervals.icu (sprawdź połączenie internetowe).");
+        }
+        if (!actRes.value.ok) {
+          if (actRes.value.status === 401 || actRes.value.status === 403) {
+            throw new Error(`Odmowa dostępu (HTTP ${actRes.value.status}) — sprawdź Athlete ID (${athId}) oraz poprawność klucza API.`);
+          }
+          throw new Error(`Błąd API Intervals.icu: HTTP ${actRes.value.status}`);
+        }
+
+        const rawActs = await actRes.value.json();
+        const cleanActs = (Array.isArray(rawActs) ? rawActs : [])
+          .filter(a => a && a.id && a.start_date_local && !a.deleted)
+          .sort((a, b) => String(a.start_date_local).localeCompare(String(b.start_date_local)));
+
+        let profileData = null;
+        if (athRes.status === "fulfilled" && athRes.value.ok) {
+          profileData = await athRes.value.json().catch(() => null);
+        }
+
+        let wellData = [];
+        if (wellRes.status === "fulfilled" && wellRes.value.ok) {
+          const wJson = await wellRes.value.json().catch(() => []);
+          if (Array.isArray(wJson)) {
+            wellData = wJson.filter(w => w && w.id).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+          }
+        }
+
+        // Wyciągnij aktualne FTP, eFTP oraz wagę z profilu i aktywności
+        let detectedFtp = null;
+        let detectedEftp = null;
+        let detectedWeight = null;
+
+        if (profileData) {
+          if (profileData.icu_weight && profileData.icu_weight > 35) detectedWeight = Number(profileData.icu_weight);
+          else if (profileData.weight && profileData.weight > 35) detectedWeight = Number(profileData.weight);
+
+          const sports = Array.isArray(profileData.sportSettings) ? profileData.sportSettings : [];
+          const bikeSport = sports.find(s => Array.isArray(s.types) && (s.types.includes("VirtualRide") || s.types.includes("Ride"))) || sports[0];
+          if (bikeSport) {
+            if (bikeSport.indoor_ftp && bikeSport.indoor_ftp > 80) detectedFtp = Number(bikeSport.indoor_ftp);
+            else if (bikeSport.ftp && bikeSport.ftp > 80) detectedFtp = Number(bikeSport.ftp);
+            if (bikeSport.mmp_model && bikeSport.mmp_model.ftp && bikeSport.mmp_model.ftp > 80) {
+              detectedEftp = Number(bikeSport.mmp_model.ftp);
+            }
+          }
+        }
+
+        // Sprawdź najnowsze wartości wagowe w wellness oraz eFTP w aktywnościach
+        for (let i = wellData.length - 1; i >= 0; i--) {
+          if (wellData[i].weight && wellData[i].weight > 35) {
+            detectedWeight = Number(wellData[i].weight);
+            break;
+          }
+        }
+
+        cleanActs.forEach(a => {
+          const candEftp = a.icu_pm_ftp || a.icu_eftp || (a.icu_rolling_ftp);
+          if (candEftp && candEftp > (detectedEftp || 80)) {
+            detectedEftp = Number(candEftp);
+          }
+          if (!detectedFtp && a.icu_ftp && a.icu_ftp > 80 && isCyclingActivity(a)) {
+            detectedFtp = Number(a.icu_ftp);
+          }
+        });
+
+        state.icData.athleteProfile = profileData;
+        state.icData.activities = cleanActs;
+        state.icData.wellness = wellData;
+        state.icData.detectedFtp = detectedFtp;
+        state.icData.detectedEftp = detectedEftp;
+        state.icData.detectedWeight = detectedWeight;
+        state.icData.lastSyncTime = new Date();
+        state.icData.syncState = "ok";
+
+        // Automatycznie zaktualizuj kalkulator FTP i Wagi, jeśli zaznaczono opcję
+        if (state.icConfig.autoSyncProfile) {
+          let changedCalc = false;
+          if (detectedFtp && detectedFtp >= 100 && detectedFtp <= 500) {
+            state.ftp = Math.round(detectedFtp);
+            safeStorageSet(window.localStorage, "ftp_trex_ftp_v3", state.ftp);
+            const ftpInp = document.getElementById("ftp-input");
+            if (ftpInp) ftpInp.value = state.ftp;
+            changedCalc = true;
+          }
+          if (detectedWeight && detectedWeight >= 40 && detectedWeight <= 160) {
+            state.weight = Number(detectedWeight.toFixed(1));
+            safeStorageSet(window.localStorage, "ftp_trex_weight_v3", state.weight);
+            const wInp = document.getElementById("weight-input");
+            if (wInp) wInp.value = state.weight;
+            changedCalc = true;
+          }
+          if (changedCalc) {
+            const curWkg = (state.ftp / state.weight).toFixed(2).replace(".", ",");
+            const tgtWkg = (260 / state.weight).toFixed(2).replace(".", ",");
+            const badge = document.getElementById("wkg-badge");
+            if (badge) badge.textContent = `${curWkg} → ${tgtWkg} W/kg`;
+          }
+        }
+
+        matchActivitiesToSchedule(cleanActs);
+        updateIntervalsHeaderAndStripUI();
+        updateProgressKPI();
+        renderWeekSelector();
+        renderSchedule();
+        renderZones();
+        renderIntervalsTab();
+
+        setModalMsg(
+          `Połączono z kontem <strong>${escapeHtml(athId)}</strong>! Pobrano <strong>${cleanActs.length}</strong> aktywności od ${escapeHtml(oldest)}.`,
+          "success"
+        );
+      } catch (err) {
+        state.icData.syncState = "error";
+        state.icData.errorMsg = err.message || "Nieznany błąd API Intervals.icu";
+        updateIntervalsHeaderAndStripUI();
+        renderIntervalsTab();
+        setModalMsg(`Błąd synchronizacji: <strong>${escapeHtml(state.icData.errorMsg)}</strong>`, "error");
+      }
+    }
+
+    function buildPmcAndWeeklyTssSvg() {
+      const well = (state.icData.wellness || []).filter(w => w.ctl != null || w.atl != null);
+      const acts = state.icData.activities || [];
+
+      // Oblicz tygodniowe sumy TSS dla Tyg. 1..16
+      const weeklyBars = weeksData.map(w => {
+        const [ws, we] = w.weekRange;
+        const sumTss = acts
+          .filter(a => {
+            const d = String(a.start_date_local).slice(0, 10);
+            return d >= ws && d <= we;
+          })
+          .reduce((s, a) => s + (Number(a.icu_training_load) || 0), 0);
+        return { week: w.week, dates: w.dates.split("–")[0].trim(), tss: Math.round(sumTss) };
+      });
+
+      const maxTss = Math.max(200, ...weeklyBars.map(b => b.tss));
+      const svgW = 820;
+      const svgH = 235;
+      const padL = 48, padR = 44, padT = 28, padB = 42;
+      const plotW = svgW - padL - padR;
+      const plotH = svgH - padT - padB;
+
+      // Słupki tygodniowego TSS (16 tygodni)
+      const colW = plotW / 16;
+      const barsSvg = weeklyBars.map((b, i) => {
+        const x = padL + i * colW + colW * 0.16;
+        const bw = colW * 0.68;
+        const bh = (b.tss / maxTss) * plotH;
+        const y = padT + plotH - bh;
+        const fill = b.week >= 9 ? "#ff5a1f" : "#6f9e8a";
+        return `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, bh).toFixed(1)}" fill="${fill}" opacity="${b.tss > 0 ? "0.42" : "0.1"}" />
+          ${b.tss > 0 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${Math.max(14, y - 4).toFixed(1)}" text-anchor="middle" fill="#16171a" font-size="10" font-weight="bold">${b.tss}</text>` : ""}
+          <text x="${(x + bw / 2).toFixed(1)}" y="${svgH - 22}" text-anchor="middle" fill="#55565c" font-size="10" font-weight="bold">T${b.week}</text>
+          <text x="${(x + bw / 2).toFixed(1)}" y="${svgH - 9}" text-anchor="middle" fill="#62636a" font-size="9">${b.dates}</text>
+        `;
+      }).join("");
+
+      // Linie CTL (Fitness) i ATL (Fatigue) z danych wellness (do dzisiejszej daty + prognoza)
+      let linesSvg = "";
+      if (well.length >= 2) {
+        const maxCtl = Math.max(50, ...well.map(w => Math.max(Number(w.ctl) || 0, Number(w.atl) || 0)));
+        const tStart = new Date("2026-10-12T00:00:00Z").getTime();
+        const tEnd = new Date("2027-01-31T23:59:59Z").getTime();
+        const span = tEnd - tStart;
+
+        const ptsCtl = [];
+        const ptsAtl = [];
+        well.forEach(w => {
+          const wt = new Date(w.id + "T12:00:00Z").getTime();
+          if (wt < tStart || wt > tEnd) return;
+          const px = padL + ((wt - tStart) / span) * plotW;
+          if (w.ctl != null) {
+            const py = padT + plotH - (Number(w.ctl) / maxCtl) * plotH;
+            ptsCtl.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+          }
+          if (w.atl != null) {
+            const pyA = padT + plotH - (Number(w.atl) / maxCtl) * plotH;
+            ptsAtl.push(`${px.toFixed(1)},${pyA.toFixed(1)}`);
+          }
+        });
+
+        if (ptsCtl.length >= 2) {
+          linesSvg += `<polyline fill="none" stroke="#16171a" stroke-width="2.8" points="${ptsCtl.join(" ")}" />`;
+        }
+        if (ptsAtl.length >= 2) {
+          linesSvg += `<polyline fill="none" stroke="#d6402a" stroke-width="2" stroke-dasharray="4 3" points="${ptsAtl.join(" ")}" />`;
+        }
+      }
+
+      return `
+        <div class="section-header-row" style="margin-bottom:10px;">
+          <div>
+            <h3 class="section-title">Tygodniowy Ładunek TSS (Tyg. 1–16) + Krzywa Formy PMC z Intervals.icu</h3>
+            <p class="section-subtitle">Słupki przedstawiają sumę TSS w każdym z 16 tygodni planu; linia ciągła to <strong>Fitness (CTL)</strong>, a przerywana <strong>Zmęczenie (ATL)</strong>.</p>
+          </div>
+          <div style="display:flex; gap:14px; font-family:var(--font-mono); font-size:0.7rem; text-transform:uppercase;">
+            <span style="color:#3f7a63; font-weight:700;">■ TSS Bloki 1–2</span>
+            <span style="color:#ff5a1f; font-weight:700;">■ TSS Bloki 3–4</span>
+            <span style="color:#16171a; font-weight:700;">— CTL (Fitness)</span>
+            <span style="color:#d6402a; font-weight:700;">-- ATL (Zmęczenie)</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="235" style="background:var(--paper); border:1.5px solid var(--ink);">
+          <line x1="${padL}" y1="${padT + plotH}" x2="${svgW - padR}" y2="${padT + plotH}" stroke="#16171a" stroke-width="1.5"/>
+          <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${svgW - padR}" y2="${padT + plotH * 0.5}" stroke="#cfc9bb" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="${padL}" y1="${padT}" x2="${svgW - padR}" y2="${padT}" stroke="#cfc9bb" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="${padL - 6}" y="${padT + plotH}" text-anchor="end" fill="#55565c" font-size="10">0</text>
+          <text x="${padL - 6}" y="${padT + plotH * 0.5 + 3}" text-anchor="end" fill="#55565c" font-size="10">${Math.round(maxTss / 2)}</text>
+          <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" fill="#55565c" font-size="10">${maxTss} TSS</text>
+          ${barsSvg}
+          ${linesSvg}
+        </svg>
+      `;
+    }
+
+    function renderIntervalsTab() {
+      const kpiWrap = document.getElementById("ic-tab-kpi");
+      const pmcWrap = document.getElementById("ic-pmc-card");
+      const tblWrap = document.getElementById("ic-activities-table-wrap");
+      if (!kpiWrap || !pmcWrap || !tblWrap) return;
+
+      const acts = state.icData.activities || [];
+      const bikeActs = acts.filter(isCyclingActivity);
+      const totalSec = acts.reduce((s, a) => s + (Number(a.moving_time || a.elapsed_time) || 0), 0);
+      const totalTss = Math.round(acts.reduce((s, a) => s + (Number(a.icu_training_load) || 0), 0));
+      const latestWell = getLatestWellnessEntry();
+      const ctl = latestWell && latestWell.ctl != null ? Number(latestWell.ctl) : null;
+      const atl = latestWell && latestWell.atl != null ? Number(latestWell.atl) : null;
+      const tsb = (ctl != null && atl != null) ? (ctl - atl) : null;
+
+      let formComment = "Brak danych PMC";
+      if (tsb != null) {
+        if (tsb > 5) formComment = "Świeżość (idealna pod Test FTP / VO2max)";
+        else if (tsb >= -10) formComment = "Zbalansowana dyspozycja przejściowa";
+        else if (tsb >= -25) formComment = "Optymalne obciążenie budujące formę";
+        else formComment = "Wysokie zmęczenie — pilnuj snu i regeneracji!";
+      }
+
+      const ftpDisp = state.icData.detectedFtp ? `${Math.round(state.icData.detectedFtp)} W` : `${state.ftp} W`;
+      const eftpDisp = state.icData.detectedEftp ? `${Math.round(state.icData.detectedEftp)} W` : "—";
+      const weightDisp = state.icData.detectedWeight ? `${state.icData.detectedWeight.toFixed(1)} kg` : `${state.weight} kg`;
+
+      kpiWrap.innerHTML = `
+        <div class="card">
+          <div class="kpi-title">Wykonane Treningi (od ${escapeHtml(state.icConfig.oldest)})</div>
+          <div class="kpi-val">${acts.length} sesji</div>
+          <div class="kpi-sub text-sky">Rower: ${bikeActs.length} &bull; Łączny czas: ${formatDurationSec(totalSec)}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-title">Skumulowany Ładunek Treningowy</div>
+          <div class="kpi-val text-emerald">${totalTss} TSS</div>
+          <div class="kpi-sub">Średnio ~${Math.round(totalTss / Math.max(1, Math.ceil(acts.length / 3)))} TSS / aktywny tydzień</div>
+        </div>
+        <div class="card">
+          <div class="kpi-title">Forma PMC (CTL / ATL / TSB)</div>
+          <div class="kpi-val text-amber">${ctl != null ? ctl.toFixed(1) : "—"} / ${atl != null ? atl.toFixed(1) : "—"} / ${tsb != null ? (tsb > 0 ? "+" : "") + tsb.toFixed(1) : "—"}</div>
+          <div class="kpi-sub">${formComment}</div>
+        </div>
+        <div class="card">
+          <div class="kpi-title">Profil Mocy i Wagi (Intervals.icu)</div>
+          <div class="kpi-val">${ftpDisp} <span style="font-size:1rem; color:var(--ink-soft);">/ eFTP: ${eftpDisp}</span></div>
+          <div class="kpi-sub">Waga w profilu: <strong>${weightDisp}</strong></div>
+        </div>
+      `;
+
+      pmcWrap.innerHTML = buildPmcAndWeeklyTssSvg();
+
+      document.querySelectorAll(".actfilter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.actfilter === state.actFilter);
+      });
+
+      const filteredActs = acts.slice().reverse().filter(a => {
+        if (state.actFilter === "bike") return isCyclingActivity(a);
+        if (state.actFilter === "strength") return !isCyclingActivity(a);
+        return true;
+      });
+
+      if (state.icData.syncState === "syncing") {
+        tblWrap.innerHTML = `<p style="padding:18px; font-weight:600;">Trwa pobieranie historii treningów z Intervals.icu...</p>`;
+        return;
+      }
+
+      if (state.icData.syncState === "error") {
+        tblWrap.innerHTML = `<p style="padding:18px; color:var(--z5); font-weight:600;">Nie udało się pobrać aktywności: ${escapeHtml(state.icData.errorMsg)}</p>`;
+        return;
+      }
+
+      if (!filteredActs.length) {
+        tblWrap.innerHTML = `<p style="padding:18px; color:var(--ink-soft);">Brak aktywności spełniających wybrane kryteria od daty ${escapeHtml(state.icConfig.oldest)}. Kliknij „Synchronizuj z Intervals.icu”, aby odświeżyć.</p>`;
+        return;
+      }
+
+      tblWrap.innerHTML = `
+        <table class="zones-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Nazwa Treningu</th>
+              <th>Typ</th>
+              <th>Czas</th>
+              <th>NP / Śr. Moc</th>
+              <th>IF</th>
+              <th>Kadencja</th>
+              <th>Śr. / Max HR</th>
+              <th>TSS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredActs.map(a => {
+              const dt = String(a.start_date_local || "").replace("T", " ").slice(0, 16);
+              const dur = formatDurationSec(a.moving_time || a.elapsed_time || 0);
+              const np = a.icu_weighted_avg_watts ? `${Math.round(a.icu_weighted_avg_watts)} W` : "—";
+              const avgW = (a.icu_average_watts || a.average_watts) ? `${Math.round(a.icu_average_watts || a.average_watts)} W` : "—";
+              const pwrCell = np !== "—" ? `<strong>${np}</strong> <span style="font-size:12px;">(${avgW})</span>` : avgW;
+              let ifDisp = "—";
+              if (a.icu_intensity != null) {
+                const rawIf = Number(a.icu_intensity);
+                ifDisp = rawIf > 3 ? `${Math.round(rawIf)}%` : `${Math.round(rawIf * 100)}%`;
+              }
+              const cad = a.average_cadence ? `${Math.round(a.average_cadence)} RPM` : "—";
+              const hr = a.average_heartrate ? `${Math.round(a.average_heartrate)}${a.max_heartrate ? " / " + Math.round(a.max_heartrate) : ""} bpm` : "—";
+              const tss = a.icu_training_load != null ? `${Math.round(a.icu_training_load)}` : "—";
+              const url = `https://intervals.icu/activities/${encodeURIComponent(a.id)}`;
+
+              return `
+                <tr>
+                  <td style="white-space:nowrap; font-family:var(--font-mono); font-size:0.8rem;">${escapeHtml(dt)}</td>
+                  <td><a href="${url}" target="_blank" rel="noopener noreferrer" style="color:var(--ink); font-weight:700; text-decoration:underline;">${escapeHtml(a.name || a.type || "Aktywność")} &nearr;</a></td>
+                  <td><span class="badge ${isCyclingActivity(a) ? "badge-bike" : "badge-trex"}">${escapeHtml(a.type || "Workout")}</span></td>
+                  <td style="white-space:nowrap;">${dur}</td>
+                  <td class="text-sky" style="white-space:nowrap;">${pwrCell}</td>
+                  <td>${ifDisp}</td>
+                  <td>${cad}</td>
+                  <td style="white-space:nowrap;">${hr}</td>
+                  <td><strong class="text-emerald">${tss}</strong></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ==========================================================================
     // 9. PRZEŁĄCZNIKI ZAKŁADEK, TRYBÓW WIDOKU, STOPER I START APLIKACJI
     // ==========================================================================
     function switchTab(tabName) {
@@ -4198,76 +5415,112 @@
       }
 
       // ======================================================================
-      // OBSŁUGA WYSYŁKI DO GITLABA (REST API v4) ORAZ POBIERANIA PLIKU HTML
+      // OBSŁUGA WYSYŁKI DO GITHUBA ORAZ PUBLIKACJI NA GITHUB PAGES (REST API)
       // ======================================================================
-      const glModal = document.getElementById("gitlab-modal");
-      const openGlBtn = document.getElementById("open-gitlab-modal-btn");
-      const closeGlBtn = document.getElementById("close-gitlab-modal-btn");
-      const glHostInp = document.getElementById("gl-host-input");
-      const glProjInp = document.getElementById("gl-project-input");
-      const glBranchInp = document.getElementById("gl-branch-input");
-      const glPathInp = document.getElementById("gl-filepath-input");
-      const glTokenInp = document.getElementById("gl-token-input");
-      const glMsgInp = document.getElementById("gl-commit-msg");
-      const glPagesCb = document.getElementById("gl-pages-ci-checkbox");
-      const glStatus = document.getElementById("gl-status-box");
-      const pushGlBtn = document.getElementById("push-gitlab-submit-btn");
+      const ghModal = document.getElementById("github-modal");
+      const openGhBtn = document.getElementById("open-github-modal-btn");
+      const closeGhBtn = document.getElementById("close-github-modal-btn");
+      const ghRepoInp = document.getElementById("gh-repo-input");
+      const ghBranchInp = document.getElementById("gh-branch-input");
+      const ghPathInp = document.getElementById("gh-filepath-input");
+      const ghTokenInp = document.getElementById("gh-token-input");
+      const ghMsgInp = document.getElementById("gh-commit-msg");
+      const ghAutoCreateCb = document.getElementById("gh-autocreate-repo-checkbox");
+      const ghPagesCb = document.getElementById("gh-enable-pages-checkbox");
+      const ghStatus = document.getElementById("gh-status-box");
+      const pushGhBtn = document.getElementById("push-github-submit-btn");
       const dlHtmlBtn = document.getElementById("download-local-html-btn");
 
-      // Wczytaj ostatnio używany adres i nazwę projektu (bez zapisywania tokenu na stałe)
-      if (glHostInp) glHostInp.value = safeStorageGet(window.localStorage, "gl_sync_host", "https://gitlab.com");
-      if (glProjInp) glProjInp.value = safeStorageGet(window.localStorage, "gl_sync_proj", "");
-      if (glBranchInp) glBranchInp.value = safeStorageGet(window.localStorage, "gl_sync_branch", "main");
+      if (ghRepoInp) ghRepoInp.value = safeStorageGet(window.localStorage, "gh_sync_repo", "");
+      if (ghBranchInp) ghBranchInp.value = safeStorageGet(window.localStorage, "gh_sync_branch", "main");
 
-      function setGlStatus(htmlMsg, tone) {
-        if (!glStatus) return;
-        glStatus.classList.add("visible");
+      function setGhStatus(htmlMsg, tone) {
+        if (!ghStatus) return;
+        ghStatus.classList.add("visible");
         if (tone === "error") {
-          glStatus.style.borderColor = "#d6402a";
-          glStatus.style.color = "#a3281a";
+          ghStatus.style.borderColor = "#d6402a";
+          ghStatus.style.color = "#a3281a";
         } else if (tone === "success") {
-          glStatus.style.borderColor = "#3f7a63";
-          glStatus.style.color = "#2f6350";
+          ghStatus.style.borderColor = "#3f7a63";
+          ghStatus.style.color = "#2f6350";
         } else {
-          glStatus.style.borderColor = "#16171a";
-          glStatus.style.color = "#16171a";
+          ghStatus.style.borderColor = "#16171a";
+          ghStatus.style.color = "#16171a";
         }
-        glStatus.innerHTML = htmlMsg;
+        ghStatus.innerHTML = htmlMsg;
       }
 
-      // Buduje czysty kod źródłowy index.html (bez tymczasowo wyrenderowanego canvasu WebGL i otwartego modala)
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function parseGitHubRepoSlug(rawInput) {
+        let s = (rawInput || "").trim();
+        s = s.replace(/^https?:\/\/(www\.)?github\.com\//i, "");
+        s = s.replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+        const parts = s.split("/").filter(Boolean);
+        if (parts.length >= 2) {
+          return { owner: parts[0], repo: parts[1] };
+        }
+        if (parts.length === 1) {
+          return { owner: null, repo: parts[0] };
+        }
+        return null;
+      }
+
+      // Buduje czysty kod źródłowy index.html (bez wyrenderowanego canvasu WebGL, tokenów i otwartego modala)
       function serializeCleanAppHtml() {
         const clone = document.documentElement.cloneNode(true);
-        const modalClone = clone.querySelector("#gitlab-modal");
-        if (modalClone) modalClone.classList.remove("open");
-        const statusClone = clone.querySelector("#gl-status-box");
-        if (statusClone) {
-          statusClone.classList.remove("visible");
-          statusClone.innerHTML = "";
-        }
-        const tokenClone = clone.querySelector("#gl-token-input");
-        if (tokenClone) tokenClone.value = "";
+        ["#github-modal", "#intervals-modal"].forEach(sel => {
+          const m = clone.querySelector(sel);
+          if (m) m.classList.remove("open");
+        });
+        ["#gh-status-box", "#ic-modal-status"].forEach(sel => {
+          const st = clone.querySelector(sel);
+          if (st) { st.classList.remove("visible"); st.innerHTML = ""; }
+        });
+        ["#gh-token-input", "#ic-apikey-input"].forEach(sel => {
+          const inp = clone.querySelector(sel);
+          if (inp) { inp.value = ""; inp.removeAttribute("value"); }
+        });
         const threeClone = clone.querySelector("#three-canvas-container");
         if (threeClone) {
           threeClone.querySelectorAll("canvas").forEach(c => c.remove());
         }
-        return "<!DOCTYPE html>\n" + clone.outerHTML;
+        // Wyczyść bootstrapowy klucz Intervals.icu z kodu JS wysyłanego na publiczne repozytorium GitHub!
+        let htmlOut = "<!DOCTYPE html>\n" + clone.outerHTML;
+        htmlOut = htmlOut.replace(
+          /const BOOTSTRAP_IC_CREDENTIALS = \{[^}]+\};/,
+          'const BOOTSTRAP_IC_CREDENTIALS = { athleteId: "i568220", apiKey: "", oldest: "2026-10-13" };'
+        );
+        return htmlOut;
       }
 
-      if (openGlBtn && glModal) {
-        openGlBtn.addEventListener("click", () => {
-          glModal.classList.add("open");
+      if (openGhBtn && ghModal) {
+        openGhBtn.addEventListener("click", () => {
+          ghModal.classList.add("open");
         });
       }
-      if (closeGlBtn && glModal) {
-        closeGlBtn.addEventListener("click", () => {
-          glModal.classList.remove("open");
+      if (closeGhBtn && ghModal) {
+        closeGhBtn.addEventListener("click", () => {
+          ghModal.classList.remove("open");
         });
       }
-      if (glModal) {
-        glModal.addEventListener("click", (e) => {
-          if (e.target === glModal) glModal.classList.remove("open");
+      if (ghModal) {
+        ghModal.addEventListener("click", (e) => {
+          if (e.target === ghModal) ghModal.classList.remove("open");
         });
+      }
+
+      // Automatycznie otwórz modal, jeśli w adresie URL dodano #publish-github
+      if (window.location.hash === "#publish-github" && ghModal) {
+        ghModal.classList.add("open");
       }
 
       if (dlHtmlBtn) {
@@ -4285,112 +5538,260 @@
         });
       }
 
-      async function checkGitLabFileExists(host, encodedProj, filePath, branch, token) {
-        const encodedFile = encodeURIComponent(filePath);
-        const url = `${host}/api/v4/projects/${encodedProj}/repository/files/${encodedFile}?ref=${encodeURIComponent(branch)}`;
-        const resp = await fetch(url, {
-          method: "GET",
-          headers: { "PRIVATE-TOKEN": token }
-        });
-        return resp.ok;
+      async function ghApiFetch(path, token, options = {}) {
+        const headers = Object.assign({
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28"
+        }, options.headers || {});
+        return fetch(`https://api.github.com${path}`, Object.assign({}, options, { headers }));
       }
 
-      if (pushGlBtn) {
-        pushGlBtn.addEventListener("click", async () => {
-          const host = (glHostInp.value || "https://gitlab.com").trim().replace(/\/+$/, "");
-          const projectRaw = (glProjInp.value || "").trim().replace(/^\/+|\/+$/g, "");
-          const branch = (glBranchInp.value || "main").trim();
-          const filePath = (glPathInp.value || "index.html").trim().replace(/^\/+/, "");
-          const token = (glTokenInp.value || "").trim();
-          const commitMsg = (glMsgInp.value || "Aktualizacja dashboardu treningowego").trim();
+      async function upsertGitHubFile(owner, repo, branch, filePath, contentStr, commitMsg, token) {
+        const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+        let existingSha = null;
 
-          if (!projectRaw) {
-            setGlStatus("Podaj ścieżkę projektu (np. <strong>twoj-login/nazwa-repo</strong>) lub numeryczne Project ID.", "error");
+        const getResp = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`, token, {
+          method: "GET"
+        });
+        if (getResp.ok) {
+          const fileMeta = await getResp.json();
+          if (fileMeta && fileMeta.sha) existingSha = fileMeta.sha;
+        }
+
+        const bodyPayload = {
+          message: commitMsg,
+          content: utf8ToBase64(contentStr),
+          branch: branch
+        };
+        if (existingSha) bodyPayload.sha = existingSha;
+
+        const putResp = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`, token, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload)
+        });
+
+        const putData = await putResp.json().catch(() => ({}));
+        if (!putResp.ok) {
+          throw new Error(putData.message || `Błąd zapisu pliku ${filePath} (HTTP ${putResp.status})`);
+        }
+        return putData;
+      }
+
+      if (pushGhBtn) {
+        pushGhBtn.addEventListener("click", async () => {
+          const rawRepo = (ghRepoInp.value || "").trim();
+          let branch = (ghBranchInp.value || "main").trim() || "main";
+          const filePath = (ghPathInp.value || "index.html").trim().replace(/^\/+/, "") || "index.html";
+          const token = (ghTokenInp.value || "").trim();
+          const commitMsg = (ghMsgInp.value || "Publikacja Studio/260 na GitHub Pages").trim();
+
+          const parsed = parseGitHubRepoSlug(rawRepo);
+          if (!parsed || !parsed.repo) {
+            setGhStatus("Podaj nazwę repozytorium GitHub (np. <strong>twoj-login/studio-260</strong> lub samą nazwę <strong>studio-260</strong>).", "error");
             return;
           }
           if (!token) {
-            setGlStatus("Wklej swój <strong>Personal Access Token</strong> z GitLaba (z uprawnieniem <code>write_repository</code> lub <code>api</code>).", "error");
+            setGhStatus("Wklej swój <strong>GitHub Personal Access Token</strong> (Classic z uprawnieniem <code>repo</code> lub Fine-grained z <code>Contents</code> + <code>Pages</code>).", "error");
             return;
           }
 
-          safeStorageSet(window.localStorage, "gl_sync_host", host);
-          safeStorageSet(window.localStorage, "gl_sync_proj", projectRaw);
-          safeStorageSet(window.localStorage, "gl_sync_branch", branch);
-
-          const encodedProj = encodeURIComponent(projectRaw);
-          pushGlBtn.disabled = true;
-          pushGlBtn.style.opacity = "0.65";
-          setGlStatus("Łączenie z API GitLaba i sprawdzanie struktury repozytorium...", "info");
+          pushGhBtn.disabled = true;
+          pushGhBtn.style.opacity = "0.65";
+          setGhStatus("Weryfikacja konta GitHub i sprawdzanie repozytorium...", "info");
 
           try {
-            const cleanHtml = serializeCleanAppHtml();
-            const htmlExists = await checkGitLabFileExists(host, encodedProj, filePath, branch, token);
+            let owner = parsed.owner;
+            const repo = parsed.repo;
 
-            const actions = [
-              {
-                action: htmlExists ? "update" : "create",
-                file_path: filePath,
-                content: cleanHtml
+            // Jeśli użytkownik podał samą nazwę repozytorium bez loginu, pobierz login z tokenu
+            if (!owner) {
+              const userResp = await ghApiFetch("/user", token);
+              if (!userResp.ok) {
+                const uErr = await userResp.json().catch(() => ({}));
+                throw new Error(uErr.message || `Nieprawidłowy token GitHub (HTTP ${userResp.status})`);
               }
-            ];
+              const userData = await userResp.json();
+              owner = userData.login;
+            }
 
-            if (glPagesCb && glPagesCb.checked) {
-              const ciPath = ".gitlab-ci.yml";
-              const ciExists = await checkGitLabFileExists(host, encodedProj, ciPath, branch, token);
-              const ciYaml = [
-                "pages:",
-                "  stage: deploy",
-                "  script:",
-                "    - mkdir -p .public",
-                "    - cp -r * .public || true",
-                "    - mv .public public",
-                "  artifacts:",
-                "    paths:",
-                "      - public",
-                "  rules:",
-                `    - if: $CI_COMMIT_BRANCH == "${branch}"`
-              ].join("\n") + "\n";
+            safeStorageSet(window.localStorage, "gh_sync_repo", `${owner}/${repo}`);
+            safeStorageSet(window.localStorage, "gh_sync_branch", branch);
+            if (ghRepoInp) ghRepoInp.value = `${owner}/${repo}`;
 
-              actions.push({
-                action: ciExists ? "update" : "create",
-                file_path: ciPath,
-                content: ciYaml
+            // Sprawdź czy repozytorium istnieje, a jeśli nie — utwórz je opcjonalnie
+            let repoCheck = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, token);
+            if (repoCheck.status === 404 && ghAutoCreateCb && ghAutoCreateCb.checked) {
+              setGhStatus(`Repozytorium <strong>${owner}/${repo}</strong> nie istnieje — tworzę nowe publiczne repozytorium...`, "info");
+              const createResp = await ghApiFetch("/user/repos", token, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: repo,
+                  description: "Studio/260 — Plan treningowy FTP 225W -> 260W + Ekspandery Trex 3D",
+                  private: false,
+                  auto_init: true
+                })
               });
+              const createData = await createResp.json().catch(() => ({}));
+              if (!createResp.ok) {
+                throw new Error(createData.message || `Nie udało się utworzyć repozytorium (HTTP ${createResp.status})`);
+              }
+              if (createData.default_branch) {
+                branch = createData.default_branch;
+                if (ghBranchInp) ghBranchInp.value = branch;
+              }
+              await new Promise(r => setTimeout(r, 1200));
+            } else if (!repoCheck.ok) {
+              const rErr = await repoCheck.json().catch(() => ({}));
+              throw new Error(rErr.message || `Brak dostępu do repozytorium ${owner}/${repo} (HTTP ${repoCheck.status})`);
             }
 
-            const commitResp = await fetch(`${host}/api/v4/projects/${encodedProj}/repository/commits`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "PRIVATE-TOKEN": token
-              },
-              body: JSON.stringify({
-                branch: branch,
-                commit_message: commitMsg,
-                actions: actions
-              })
-            });
+            setGhStatus(`Wysyłanie pliku <code>${filePath}</code> na gałąź <strong>${branch}</strong>...`, "info");
+            const cleanHtml = serializeCleanAppHtml();
+            const commitResult = await upsertGitHubFile(owner, repo, branch, filePath, cleanHtml, commitMsg, token);
 
-            const data = await commitResp.json().catch(() => ({}));
-            if (!commitResp.ok) {
-              const errDetail = data.message || data.error || `Kod HTTP ${commitResp.status}`;
-              setGlStatus(`Błąd zapisu w GitLabie: <strong>${errDetail}</strong>.<br/>Upewnij się, że projekt istnieje, nazwa gałęzi (<code>${branch}</code>) jest poprawna, a token ma uprawnienie <code>api</code>.`, "error");
-            } else {
-              const webUrl = data.web_url || `${host}/${projectRaw}`;
-              setGlStatus(
-                `Wysłano pomyślnie! Commit <code>${(data.short_id || "OK")}</code> został zapisany na gałęzi <strong>${branch}</strong>.<br/>` +
-                `<a href="${webUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--ink); font-weight:700; text-decoration:underline;">Otwórz commit w GitLabie &nearr;</a>`,
-                "success"
-              );
+            let pagesUrl = `https://${owner.toLowerCase()}.github.io/${repo}/`;
+            let pagesNote = "";
+
+            if (ghPagesCb && ghPagesCb.checked) {
+              setGhStatus("Dodawanie <code>.nojekyll</code> i aktywacja hostingu <strong>GitHub Pages</strong>...", "info");
+              try {
+                await upsertGitHubFile(owner, repo, branch, ".nojekyll", "", "Dodaj .nojekyll dla GitHub Pages", token);
+              } catch (e) {}
+
+              const pagesGet = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pages`, token);
+              if (pagesGet.ok) {
+                const pInfo = await pagesGet.json().catch(() => ({}));
+                if (pInfo.html_url) pagesUrl = pInfo.html_url;
+                pagesNote = "GitHub Pages jest aktywne — strona odświeży się w ciągu ok. 30–60 sekund.";
+              } else if (pagesGet.status === 404) {
+                const pagesCreate = await ghApiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pages`, token, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    source: { branch: branch, path: "/" }
+                  })
+                });
+                const pCreated = await pagesCreate.json().catch(() => ({}));
+                if (pagesCreate.ok || pagesCreate.status === 409) {
+                  if (pCreated.html_url) pagesUrl = pCreated.html_url;
+                  pagesNote = "GitHub Pages zostało właśnie włączone! Pierwsza publikacja potrwa ok. 60 sekund.";
+                } else {
+                  pagesNote = `Plik wgrany, ale automatyczne włączenie Pages zwróciło: ${pCreated.message || pagesCreate.status} (możesz kliknąć Settings → Pages → Branch: ${branch} w repozytorium).`;
+                }
+              }
             }
+
+            const commitShaShort = (commitResult.commit && commitResult.commit.sha) ? commitResult.commit.sha.slice(0, 7) : "OK";
+            const repoWebUrl = `https://github.com/${owner}/${repo}`;
+
+            setGhStatus(
+              `Gotowe! Zapisano commit <code>${commitShaShort}</code> w repozytorium <a href="${repoWebUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--ink); font-weight:700; text-decoration:underline;">${owner}/${repo} &nearr;</a>.<br/>` +
+              (ghPagesCb && ghPagesCb.checked
+                ? `<div style="margin-top:8px;">Adres GitHub Pages: <a href="${pagesUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--signal-deep); font-weight:700; text-decoration:underline;">${pagesUrl} &nearr;</a><br/><span style="font-size:12px; color:var(--ink-soft);">${pagesNote}</span></div>`
+                : ""),
+              "success"
+            );
           } catch (err) {
-            setGlStatus(`Nie udało się połączyć z adresem <code>${host}</code> (${err.message || "błąd sieci / CORS"}). Sprawdź adres GitLaba lub pobierz plik <code>index.html</code> przyciskiem poniżej.`, "error");
+            setGhStatus(`Błąd podczas publikacji na GitHubie: <strong>${err.message || "błąd połączenia"}</strong>.`, "error");
           } finally {
-            pushGlBtn.disabled = false;
-            pushGlBtn.style.opacity = "1";
+            pushGhBtn.disabled = false;
+            pushGhBtn.style.opacity = "1";
           }
         });
       }
+
+      // ======================================================================
+      // OBSŁUGA UI MODALA I ZAKŁADKI INTERVALS.ICU LIVE
+      // ======================================================================
+      const icModal = document.getElementById("intervals-modal");
+      const openIcBtn = document.getElementById("open-intervals-modal-btn");
+      const tabCfgIcBtn = document.getElementById("ic-tab-config-btn");
+      const closeIcBtn = document.getElementById("close-intervals-modal-btn");
+      const icAthInp = document.getElementById("ic-athlete-input");
+      const icOldInp = document.getElementById("ic-oldest-input");
+      const icKeyInp = document.getElementById("ic-apikey-input");
+      const icAutoCb = document.getElementById("ic-autosync-profile-cb");
+      const icSaveBtn = document.getElementById("ic-save-and-sync-btn");
+      const icClearBtn = document.getElementById("ic-clear-creds-btn");
+      const icQuickSync = document.getElementById("ic-quick-sync-btn");
+      const icTabSync = document.getElementById("ic-tab-sync-btn");
+      const icJumpTab = document.getElementById("ic-jump-tab-btn");
+
+      function openIcModal() {
+        if (!icModal) return;
+        if (icAthInp) icAthInp.value = state.icConfig.athleteId || "i568220";
+        if (icOldInp) icOldInp.value = state.icConfig.oldest || "2026-10-13";
+        if (icKeyInp) icKeyInp.value = state.icConfig.apiKey || "";
+        if (icAutoCb) icAutoCb.checked = !!state.icConfig.autoSyncProfile;
+        icModal.classList.add("open");
+      }
+
+      if (openIcBtn) openIcBtn.addEventListener("click", openIcModal);
+      if (tabCfgIcBtn) tabCfgIcBtn.addEventListener("click", openIcModal);
+      if (closeIcBtn && icModal) closeIcBtn.addEventListener("click", () => icModal.classList.remove("open"));
+      if (icModal) {
+        icModal.addEventListener("click", e => {
+          if (e.target === icModal) icModal.classList.remove("open");
+        });
+      }
+
+      if (icSaveBtn) {
+        icSaveBtn.addEventListener("click", () => {
+          state.icConfig.athleteId = normalizeAthleteId(icAthInp ? icAthInp.value : "i568220");
+          state.icConfig.oldest = (icOldInp && icOldInp.value) ? icOldInp.value : "2026-10-13";
+          state.icConfig.apiKey = (icKeyInp ? icKeyInp.value : "").trim();
+          state.icConfig.autoSyncProfile = icAutoCb ? icAutoCb.checked : true;
+
+          safeStorageSet(window.localStorage, "ic_athlete_id", state.icConfig.athleteId);
+          safeStorageSet(window.localStorage, "ic_oldest_date", state.icConfig.oldest);
+          safeStorageSet(window.localStorage, "ic_api_key", state.icConfig.apiKey);
+          safeStorageSet(window.localStorage, "ic_autosync_profile", state.icConfig.autoSyncProfile ? "1" : "0");
+
+          syncIntervalsIcu(true);
+        });
+      }
+
+      if (icClearBtn) {
+        icClearBtn.addEventListener("click", () => {
+          state.icConfig.apiKey = "";
+          safeStorageRemove(window.localStorage, "ic_api_key");
+          if (icKeyInp) icKeyInp.value = "";
+          state.icData.syncState = "idle";
+          state.icData.activities = [];
+          state.icData.wellness = [];
+          state.icData.matchedByDayId = {};
+          state.icData.unmatchedByWeek = {};
+          updateIntervalsHeaderAndStripUI();
+          updateProgressKPI();
+          renderWeekSelector();
+          renderSchedule();
+          renderIntervalsTab();
+        });
+      }
+
+      if (icQuickSync) icQuickSync.addEventListener("click", () => syncIntervalsIcu(false));
+      if (icTabSync) icTabSync.addEventListener("click", () => syncIntervalsIcu(false));
+      if (icJumpTab) icJumpTab.addEventListener("click", () => switchTab("intervals"));
+
+      document.querySelectorAll(".wfilter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.weekFilter = btn.dataset.wfilter;
+          if (state.weekFilter === "b12" && state.selectedWeek > 8) state.selectedWeek = 1;
+          if (state.weekFilter === "b34" && state.selectedWeek < 9) state.selectedWeek = 9;
+          renderWeekSelector();
+          renderSchedule();
+        });
+      });
+
+      document.querySelectorAll(".actfilter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.actFilter = btn.dataset.actfilter;
+          renderIntervalsTab();
+        });
+      });
 
       // Inicjalizacja komponentów i start pętli 3D
       initVisualizer3D();
@@ -4402,6 +5803,9 @@
       renderExerciseStudio();
       renderBandGuide();
       renderZones();
+      renderIntervalsTab();
+      updateIntervalsHeaderAndStripUI();
+      syncIntervalsIcu(false);
       loadExerciseGymGifsDB();
 
       prevTimestamp = performance.now();
